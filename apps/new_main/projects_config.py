@@ -24,6 +24,14 @@ PROJECT_TAG_LABELS = {
 
 PROJECTS = [
     {
+        'title': 'Tetris Practice',
+        'description': 'Spaced-repetition drills for block stacking: place each piece in the fewest key presses.',
+        'date': datetime(2026, 11, 28),
+        'slug': 'tetris-practice',
+        'url': 'https://games.kankawabata.com/tetris-practice/',
+        'tags': ['game'],
+    },
+    {
         'title': 'Tilt Breakout',
         'description': 'Brick breaker steered by tilting your phone — device orientation drives the paddle.',
         'date': datetime(2026, 8, 9),
