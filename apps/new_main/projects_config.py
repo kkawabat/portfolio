@@ -24,6 +24,14 @@ PROJECT_TAG_LABELS = {
 
 PROJECTS = [
     {
+        'title': 'Tilt Drone',
+        'description': 'Fly a drone on your monitor by tilting your phone. Scan the QR code and your phone becomes the controller.',
+        'date': datetime(2026, 11, 30),
+        'slug': 'tilt-drone',
+        'url': 'https://games.kankawabata.com/tilt-drone/',
+        'tags': ['game', 'visual'],
+    },
+    {
         'title': 'Tetris Practice',
         'description': 'Spaced-repetition drills for block stacking: place each piece in the fewest key presses.',
         'date': datetime(2026, 11, 28),
