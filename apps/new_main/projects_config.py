@@ -24,6 +24,14 @@ PROJECT_TAG_LABELS = {
 
 PROJECTS = [
     {
+        'title': 'Kan-aroke',
+        'description': 'Karaoke scoring: sing along to a YouTube karaoke video and get scored on pitch, timing and loudness against the original vocal.',
+        'date': datetime(2026, 11, 30),
+        'slug': 'kan-aroke',
+        'url': 'https://games.kankawabata.com/kan-aroke/',
+        'tags': ['audio', 'game'],
+    },
+    {
         'title': 'Tilt Drone',
         'description': 'Fly a drone on your monitor by tilting your phone. Scan the QR code and your phone becomes the controller.',
         'date': datetime(2026, 11, 30),
