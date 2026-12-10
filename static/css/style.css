@@ -267,45 +267,19 @@ a { color: orange; }
 
 .blog-content h5 { color: orange; }
 .project-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
-    gap: 1em;
-    width: 100%;
-    margin-top: 1em;
-}
-
-#content-projects .project-grid {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1em;
-}
-
-#content-projects .project-card {
-    flex: 0 1 16em;
-    width: 16em;
-    max-width: 100%;
-}
-
-@media screen and (max-width: 900px) {
-    #content-projects .project-card {
-        flex: 0 1 calc(50% - 0.5em);
-        width: calc(50% - 0.5em);
-    }
-}
-
-@media screen and (max-width: 600px) {
-    #content-projects .project-card {
-        flex: 0 1 100%;
-        width: 100%;
-    }
+    flex-direction: column;
+    gap: 0.5em;
+    width: 100%;
+    max-width: 48em;
+    margin: 1em auto 0 auto;
 }
 
 .project-card {
     display: flex;
     flex-direction: column;
-    gap: 0.5em;
-    padding: 1em;
+    gap: 0.25em;
+    padding: 0.6em 0.9em;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 8px;
@@ -316,7 +290,7 @@ a { color: orange; }
 
 .project-card:hover {
     border-color: orange;
-    transform: translateY(-2px);
+    transform: translateX(2px);
 }
 
 .project-card:hover h3 {
@@ -325,6 +299,11 @@ a { color: orange; }
 
 .project-card h3 {
     margin: 0;
+    font-size: 1.15em;
+}
+
+.project-card-emoji {
+    margin-right: 0.35em;
 }
 
 /* The date floats rather than sharing a flex row: a flex item will not shrink below

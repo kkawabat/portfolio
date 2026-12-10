@@ -5,7 +5,7 @@
                  hx-get="{% url 'blog_post' slug_id=blog.slug %}" hx-swap="innerHTML" hx-target="#blog-div" hx-on:click="show_blog_post(this)">
                 <div class="project-card-top">
                     {% if blog.date %}<span class="project-card-date">{{blog.date|date:"M j, Y"}}</span>{% endif %}
-                    <h3>{{blog.title}}</h3>
+                    <h3>{% if blog.emoji %}<span class="project-card-emoji" aria-hidden="true">{{blog.emoji}}</span>{% endif %}{{blog.title}}</h3>
                 </div>
                 <p class="project-card-desc">{{blog.description}}</p>
             </div>

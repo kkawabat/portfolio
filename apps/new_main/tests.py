@@ -18,6 +18,14 @@ class ProjectTagTests(TestCase):
         for project in get_projects():
             self.assertTrue(project.get('tags'), msg=project['title'])
 
+    def test_every_project_has_an_emoji(self):
+        for project in get_projects():
+            self.assertTrue(project.get('emoji'), msg=project['title'])
+
+    def test_project_cards_show_emoji(self):
+        response = self.client.get(reverse('projects'))
+        self.assertContains(response, '<span class="project-card-emoji" aria-hidden="true">🎤</span>Kan-aroke')
+
     def test_filter_buttons_are_the_known_set(self):
         self.assertEqual(
             [tag['id'] for tag in get_project_tags()],
@@ -39,6 +47,14 @@ class ProjectTagTests(TestCase):
 
 
 class BlogPostTests(TestCase):
+    def test_every_blog_has_an_emoji(self):
+        for blog in get_blogs():
+            self.assertTrue(blog.get('emoji'), msg=blog['title'])
+
+    def test_blog_cards_show_emoji(self):
+        response = self.client.get(reverse('blogs'))
+        self.assertContains(response, '<span class="project-card-emoji" aria-hidden="true">🚗</span>')
+
     def test_readme_is_not_a_blog(self):
         slugs = [blog['slug'] for blog in get_blogs()]
         self.assertNotIn('readme', slugs)

@@ -28,6 +28,7 @@ PROJECTS = [
         'description': 'Karaoke scoring: sing along to a YouTube karaoke video and get scored on pitch, timing and loudness against the original vocal.',
         'date': datetime(2026, 11, 30),
         'slug': 'kan-aroke',
+        'emoji': '🎤',
         'url': 'https://games.kankawabata.com/kan-aroke/',
         'tags': ['audio', 'game'],
     },
@@ -36,6 +37,7 @@ PROJECTS = [
         'description': 'Fly a drone on your monitor by tilting your phone. Scan the QR code and your phone becomes the controller.',
         'date': datetime(2026, 11, 30),
         'slug': 'tilt-drone',
+        'emoji': '🚁',
         'url': 'https://games.kankawabata.com/tilt-drone/',
         'tags': ['game', 'visual'],
     },
@@ -44,6 +46,7 @@ PROJECTS = [
         'description': 'Spaced-repetition drills for block stacking: place each piece in the fewest key presses.',
         'date': datetime(2026, 11, 28),
         'slug': 'tetris-practice',
+        'emoji': '🧩',
         'url': 'https://games.kankawabata.com/tetris-practice/',
         'tags': ['game'],
     },
@@ -52,6 +55,7 @@ PROJECTS = [
         'description': 'Brick breaker steered by tilting your phone — device orientation drives the paddle.',
         'date': datetime(2026, 8, 9),
         'slug': 'tilt-breakout',
+        'emoji': '🧱',
         'tags': ['game', 'visual'],
     },
     {
@@ -59,6 +63,7 @@ PROJECTS = [
         'description': 'Try not to laugh while watching a YouTube video — your webcam scores every break.',
         'date': datetime(2026, 8, 2),
         'slug': 'you-laugh-you-lose',
+        'emoji': '😂',
         'tags': ['game', 'visual'],
     },
     {
@@ -66,6 +71,7 @@ PROJECTS = [
         'description': 'TypeScript framework for building multiplayer browser games, with live demos.',
         'date': datetime(2025, 9, 2),
         'slug': 'gamework',
+        'emoji': '🕹️',
         'url': 'https://games.kankawabata.com/gamework/',
         'tags': ['game'],
     },
@@ -74,6 +80,7 @@ PROJECTS = [
         'description': 'Team word-guessing game where poets may only speak in single syllables.',
         'date': datetime(2025, 8, 30),
         'slug': 'poetry-for-neanderthals',
+        'emoji': '🦴',
         'url': 'https://games.kankawabata.com/poetry_for_neanderthals/',
         'tags': ['game', 'text'],
     },
@@ -82,6 +89,7 @@ PROJECTS = [
         'description': 'Mobile-friendly party word game for two teams, with pre-built decks and custom cards.',
         'date': datetime(2025, 8, 17),
         'slug': 'moniker',
+        'emoji': '🃏',
         'url': 'https://games.kankawabata.com/Moniker/',
         'tags': ['game', 'text'],
     },
@@ -90,6 +98,7 @@ PROJECTS = [
         'description': 'Simulator for the Mora Jai puzzle boxes found in Blue Prince.',
         'date': datetime(2025, 5, 11),
         'slug': 'mora-jai-box',
+        'emoji': '🔐',
         'url': 'https://games.kankawabata.com/MoraJaiBox/',
         'tags': ['game', 'visual'],
     },
@@ -98,6 +107,7 @@ PROJECTS = [
         'description': 'Remove vocals from audio tracks using audio processing.',
         'date': datetime(2024, 6, 23),
         'slug': 'voice-stripper',
+        'emoji': '🎚️',
         'tags': ['audio'],
     },
     {
@@ -105,6 +115,7 @@ PROJECTS = [
         'description': 'Modern web implementation of the classic ELIZA chatbot.',
         'date': datetime(2024, 5, 29),
         'slug': 'eliza-parser',
+        'emoji': '💬',
         'tags': ['text'],
     },
     {
@@ -112,6 +123,7 @@ PROJECTS = [
         'description': 'Web-based speech-to-text with audio visualization and editing.',
         'date': datetime(2023, 9, 4),
         'slug': 'speech-transcriber',
+        'emoji': '🗣️',
         'tags': ['audio', 'text'],
     },
     {
@@ -119,6 +131,7 @@ PROJECTS = [
         'description': 'Parse chat logs to extract highlights and interesting moments.',
         'date': datetime(2023, 8, 20),
         'slug': 'chat-highlights',
+        'emoji': '✨',
         'tags': ['text'],
     },
     {
@@ -126,6 +139,7 @@ PROJECTS = [
         'description': 'Interactive soundboard for playing sound effects and music clips.',
         'date': datetime(2023, 8, 19),
         'slug': 'web-soundboard',
+        'emoji': '🔊',
         'tags': ['audio'],
     },
     {
@@ -133,6 +147,7 @@ PROJECTS = [
         'description': 'Measure objects using your webcam with computer vision.',
         'date': datetime(2023, 8, 15),
         'slug': 'webcam-ruler',
+        'emoji': '📏',
         'tags': ['visual'],
     },
     {
@@ -140,6 +155,7 @@ PROJECTS = [
         'description': 'Machine learning application that detects whistle sounds in audio recordings.',
         'date': datetime(2023, 8, 13),
         'slug': 'whistle-detector',
+        'emoji': '🎵',
         'tags': ['audio'],
     },
     {
@@ -147,6 +163,7 @@ PROJECTS = [
         'description': 'Create Magic Eye (autostereogram) images interactively.',
         'date': datetime(2022, 1, 1),
         'slug': 'magic-eye-app',
+        'emoji': '👁️',
         'tags': ['visual'],
     },
     {
@@ -154,6 +171,7 @@ PROJECTS = [
         'description': 'Morse code translator with audio generation and learning tools.',
         'date': datetime(2020, 1, 1),
         'slug': 'morse-code-app',
+        'emoji': '📡',
         'tags': ['audio', 'text'],
     },
 ]
@@ -184,6 +202,15 @@ def get_project_tags():
         for tag in PROJECT_TAG_ORDER
         if tag in used
     ]
+
+# Card icon for each blog post, keyed by slug (the filename, lowercased and
+# hyphenated). A post missing here still shows up, with DEFAULT_BLOG_EMOJI.
+DEFAULT_BLOG_EMOJI = '📝'
+BLOG_EMOJIS = {
+    'describing-web-development-for-layman': '🌐',
+    'chewy-thoughts-birth-rate-is-a-leisure-problem': '👶',
+    'chewy-thoughts-hybrid-cars-are-not-stepping-stones': '🚗',
+}
 
 def get_blog_posts_dir():
     """Folder of markdown blog posts at the repo root."""
@@ -312,6 +339,7 @@ def _extract_blog_info(filename, blog_posts_dir):
             'title': title,
             'filename': filename,
             'slug': url_slug,
+            'emoji': BLOG_EMOJIS.get(url_slug, DEFAULT_BLOG_EMOJI),
             'description': description,
         }
         if dates['created']:
