@@ -67,7 +67,7 @@ multiplayer idea goes in `gamework/examples/`.
 | `eliza_parser` | ELIZA chatbot | — |
 | `you_laugh_you_lose` | Keep-a-straight-face challenge scored by webcam | MediaPipe, YouTube IFrame API |
 | `tilt_breakout` | Brick breaker steered by phone tilt | DeviceOrientation, canvas |
-| `gym_progress` | Picks each workout, logs it, maps the muscles worked and estimates maximums, saved in the browser only | localStorage, WebGL |
+| `gym_progress` | Picks each workout, logs it, maps the muscles worked and estimates maximums, saved in the browser only | localStorage, canvas |
 
 ## External services
 

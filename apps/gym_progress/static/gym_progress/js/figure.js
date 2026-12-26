@@ -1,15 +1,12 @@
-// Turns a pose into joints, and builds what surrounds the body: equipment and rotation arrows. No DOM.
-import { ARM, HALF_SPINE, HIP, LEG, pose, SHOULDER } from './body.js';
+// Turns a pose into joints, and builds what surrounds the body: equipment and movement arrows. No DOM.
 import { poseAt } from './moves.js';
 import { across, add, cross, dot, lerp, mul, norm, smooth, spin, sub } from './vec.js';
 
-// Equipment stays in the background: two quiet blues, and a lighter one for what the hands hold.
-const PAD = [0.2, 0.25, 0.56];
-const FRAME = [0.2, 0.25, 0.56];
-const BLOCK = [0.2, 0.25, 0.56];
-const STEEL = [0.5, 0.58, 0.9];
-const RUBBER = [0.3, 0.36, 0.78];
-const ARROW = [1, 0.9, 0.3];
+const HALF_SPINE = 22;
+const LEG = 32;
+const ARM = 24;
+const SHOULDER = 16;
+const HIP = 8;
 
 /** From the page's side view (y down, floor at 150) to the scene (y up, floor at 0). */
 const scene = ([x, y, z = 0], side = 1) => [x - 100, 150 - y, z * side];
@@ -87,107 +84,37 @@ export function skeleton(move, t) {
 
 const backBar = (b) => add(add(b.chest, b.up1, 2), b.front1, -13);
 
-// --- Mesh ---
-/** Triangles with normals, ready to hand to WebGL. Arrows have a fourth color number: how solid they are. */
-class Mesh {
-    constructor() { this.pos = []; this.nor = []; this.col = []; this.index = []; }
+// --- Equipment ---
+/** Everything is drawn flat, so a piece of equipment is only its corner points and how far it reaches around them. */
+class Pieces {
+    constructor() { this.list = []; }
 
-    /** Joins rings of `{ points, normals, colors }`, each with the same number of points. */
-    skin(rings) {
-        const n = rings[0].points.length;
-        const start = this.pos.length / 3;
-        for (const r of rings) for (let j = 0; j < n; j++) {
-            this.pos.push(...r.points[j]);
-            this.nor.push(...r.normals[j]);
-            this.col.push(...r.color.slice(0, 3), r.color[3] ?? 1);
-        }
-        for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) {
-            const a = start + i * n + j;
-            const b = start + i * n + ((j + 1) % n);
-            this.index.push(a, b, a + n, b, b + n, a + n);
-        }
+    /** Long rods come in short lengths, so each can be in front of or behind the body on its own. */
+    rod(from, to, radius) {
+        const parts = Math.ceil(Math.hypot(...sub(to, from)) / 14);
+        for (let i = 0; i < parts; i++) this.list.push({ points: [lerp(from, to, i / parts), lerp(from, to, (i + 1) / parts)], round: radius });
     }
 
-    /** A turned shape around `axis`. Rows are `[along, radius, color?]`; every edge between rows stays crisp. */
-    lathe(c, axis, rows, color, sides = 28) {
+    /** `u`, `v` and `w` are the half-edges. */
+    box(c, u, v, w, round) {
+        const [a, b, d] = [u, v, w].map((e) => mul(norm(e), Math.max(0.01, Math.hypot(...e) - round)));
+        const points = [];
+        for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) points.push(add(add(add(c, a, i), b, j), d, k));
+        this.list.push({ points, round });
+    }
+
+    disc(c, axis, radius, half) {
         const u = across(Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], axis);
         const v = cross(axis, u);
-        for (let i = 0; i < rows.length - 1; i++) {
-            const [a, b] = [rows[i], rows[i + 1]];
-            const slope = [b[0] - a[0], b[1] - a[1]];
-            const size = Math.hypot(...slope) || 1;
-            this.skin([a, b].map(([along, radius]) => {
-                const points = [];
-                const normals = [];
-                for (let j = 0; j < sides; j++) {
-                    const t = (j / sides) * 2 * Math.PI;
-                    const out = add(mul(u, Math.cos(t)), v, Math.sin(t));
-                    points.push(add(add(c, axis, along), out, radius));
-                    normals.push(add(mul(out, slope[0] / size), axis, -slope[1] / size));
-                }
-                return { points, normals, color: a[2] ?? color };
-            }));
-        }
-    }
-
-    rod(from, to, radius, color, sides = 14) {
-        const d = sub(to, from);
-        const length = Math.hypot(...d);
-        const soft = Math.min(radius * 0.4, length / 3);
-        this.lathe(from, norm(d), [[0, 0], [0, radius - soft], [soft, radius], [length - soft, radius], [length, radius - soft], [length, 0]], color, sides);
-    }
-
-    /** A box with rounded edges: a ball pulled apart at its corners. `u`, `v` and `w` are its half-edges. */
-    box(c, u, v, w, round, color) {
-        const [a, b, d] = [u, v, w].map(norm);
-        const flat = [u, v, w].map((e) => Math.max(0.01, Math.hypot(...e) - round));
-        const N = 20;
-        const rings = [];
-        for (let i = 0; i < 10; i++) {
-            const tilt = ((i + 0.0001) / 9.0002 - 0.5) * Math.PI;
-            const ring = { points: [], normals: [], color };
-            for (let j = 0; j < N; j++) {
-                const t = ((j + 0.5) / N) * 2 * Math.PI;
-                const n = [Math.cos(tilt) * Math.cos(t), Math.sin(tilt), Math.cos(tilt) * Math.sin(t)];
-                const corner = n.map((x, k) => Math.sign(x) * flat[k] + x * round);
-                ring.points.push(add(add(add(c, a, corner[0]), b, corner[1]), d, corner[2]));
-                ring.normals.push(add(add(mul(a, n[0]), b, n[1]), d, n[2]));
-            }
-            rings.push(ring);
-        }
-        // Close the flat top and bottom.
-        const cap = (ring, s) => ({ ...ring, normals: ring.normals.map(() => mul(b, s)) });
-        const point = (ring, s) => ({ ...cap(ring, s), points: ring.points.map(() => add(c, b, s * (flat[1] + round))) });
-        this.skin([point(rings[0], -1), cap(rings[0], -1)]);
-        this.skin(rings);
-        this.skin([cap(rings[9], 1), point(rings[9], 1)]);
-    }
-
-    /** A bent line that swells and fades in from its start. `radius` and `alpha` go from 0 (start) to 1 (end). */
-    ribbon(path, radius, alpha, color) {
-        const rings = path.map((c, i) => {
-            const n = norm(sub(path[Math.min(path.length - 1, i + 1)], path[Math.max(0, i - 1)]));
-            const u = across(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n);
-            const v = cross(n, u);
-            const t = i / (path.length - 1);
-            const ring = { points: [], normals: [], color: [...color, alpha(t)] };
-            for (let j = 0; j < 10; j++) {
-                const a = (j / 10) * 2 * Math.PI;
-                const out = add(mul(u, Math.cos(a)), v, Math.sin(a));
-                ring.normals.push(out);
-                ring.points.push(add(c, out, radius(t)));
-            }
-            return ring;
-        });
-        this.skin(rings);
+        const points = [];
+        for (let i = 0; i < 24; i++) for (const s of [-1, 1]) points.push(add(add(add(c, u, Math.cos((i / 12) * Math.PI) * radius), v, Math.sin((i / 12) * Math.PI) * radius), axis, half * s));
+        this.list.push({ points, round: 0.3 });
     }
 }
 
-// --- Equipment ---
 const Z = [0, 0, 1];
-const plate = (r, t, s) => [[-t, 0], [-t, r - 0.7], [-t + 0.7, r], [t - 0.7, r], [t, r - 0.7], [t, 0]].map(([a, radius]) => [a + s, radius]);
 
-function equipment(mesh, move, b) {
+function equipment(pieces, move, b) {
     for (const [kind, ...n] of move.props ?? []) {
         if (kind === 'box') {
             const [x, y, w, h] = n;
@@ -195,31 +122,31 @@ function equipment(mesh, move, b) {
             const cushion = h <= 8 || w <= 6 && h >= 40;
             const post = w <= 6 && h < 40;
             // A seat back is narrow, so it doesn't hide the body from behind.
-            if (post) for (const z of [-9, 9]) mesh.box(add(c, Z, z), [1.3, 0, 0], [0, h / 2 + 1, 0], [0, 0, 1.3], 0.5, FRAME);
-            else mesh.box(c, [w / 2, 0, 0], [0, h / 2, 0], [0, 0, h >= 40 ? 5 : 13], cushion ? 2.2 : 1.2, cushion ? PAD : BLOCK);
+            if (post) for (const z of [-9, 9]) pieces.box(add(c, Z, z), [1.3, 0, 0], [0, h / 2 + 1, 0], [0, 0, 1.3], 0.5);
+            else pieces.box(c, [w / 2, 0, 0], [0, h / 2, 0], [0, 0, h >= 40 ? 5 : 13], cushion ? 2.2 : 1.2);
         } else if (kind === 'board') {
             const [from, to] = [scene([n[0], n[1]]), scene([n[2], n[3]])];
             const along = mul(sub(to, from), 0.5);
-            mesh.box(lerp(from, to, 0.5), along, mul(cross(norm(along), Z), 2.4), [0, 0, 12], 2, PAD);
-        } else if (kind === 'pole') mesh.rod(scene([n[0], n[1]]), scene([n[2], n[3]]), 1.5, FRAME);
-        else if (kind === 'bar') mesh.rod(scene([n[0], n[1], -n[2]]), scene([n[0], n[1], n[2]]), 1.2, STEEL);
-        else if (kind === 'posts') for (const z of [-n[2], n[2]]) mesh.rod(scene([n[0], n[1] - 1.5, z]), scene([n[0], 150, z]), 1.5, FRAME);
+            pieces.box(lerp(from, to, 0.5), along, mul(cross(norm(along), Z), 2.4), [0, 0, 12], 2);
+        } else if (kind === 'pole') pieces.rod(scene([n[0], n[1]]), scene([n[2], n[3]]), 1.5);
+        else if (kind === 'bar') pieces.rod(scene([n[0], n[1], -n[2]]), scene([n[0], n[1], n[2]]), 1.2);
+        else if (kind === 'posts') for (const z of [-n[2], n[2]]) pieces.rod(scene([n[0], n[1] - 1.5, z]), scene([n[0], 150, z]), 1.5);
     }
     const [r, l] = b.sides;
     const middle = lerp(r.grip, l.grip, 0.5);
-    const rod = (c, axis, half, radius, color) => mesh.rod(add(c, axis, -half), add(c, axis, half), radius, color);
+    const rod = (c, axis, half, radius) => pieces.rod(add(c, axis, -half), add(c, axis, half), radius);
     const dumbbell = (c, axis) => {
-        rod(c, axis, 5, 1, STEEL);
-        for (const s of [-1, 1]) mesh.lathe(add(c, axis, s * 7), axis, plate(4.5, 2.6, 0), RUBBER, 24);
+        rod(c, axis, 5, 1);
+        for (const s of [-1, 1]) pieces.disc(add(c, axis, s * 7), axis, 4.5, 2.6);
     };
     switch (move.load) {
         case 'barbell': {
             const c = move.at === 'back' ? backBar(b) : middle;
-            rod(c, Z, 44, 0.9, STEEL);
+            rod(c, Z, 44, 0.9);
             for (const s of [-1, 1]) {
-                rod(add(c, Z, s * 54), Z, 10, 1.5, STEEL);
-                mesh.lathe(c, Z, plate(16.5, 1.8, s * 49), RUBBER, 40);
-                mesh.lathe(c, Z, plate(11, 1.3, s * 52.6), RUBBER, 36);
+                rod(add(c, Z, s * 54), Z, 10, 1.5);
+                pieces.disc(add(c, Z, s * 49), Z, 16.5, 1.8);
+                pieces.disc(add(c, Z, s * 52.6), Z, 11, 1.3);
             }
             break;
         }
@@ -238,29 +165,29 @@ function equipment(mesh, move, b) {
             }
             break;
         }
-        case 'cable': rod(middle, Z, Math.abs(r.grip[2] - l.grip[2]) / 2 + 4, 1.2, STEEL); break;
-        case 'wideBar': rod(middle, Z, Math.abs(r.grip[2]) + 8, 1.2, STEEL); break;
-        case 'cables': for (const { side } of cables(move, b)) rod(side.grip, across(Z, side.palm), 5, 1.5, STEEL); break;
+        case 'cable': rod(middle, Z, Math.abs(r.grip[2] - l.grip[2]) / 2 + 4, 1.2); break;
+        case 'wideBar': rod(middle, Z, Math.abs(r.grip[2]) + 8, 1.2); break;
+        case 'cables': for (const { side } of cables(move, b)) rod(side.grip, across(Z, side.palm), 5, 1.5); break;
         case 'rope':
             for (const s of b.sides) {
                 const pull = norm(sub(s.grip, cables(move, b)[0].to));
-                mesh.rod(cables(move, b)[0].to, add(s.grip, pull, 2.5), 1, FRAME, 8);
-                mesh.rod(add(s.grip, pull, 2.5), add(s.grip, pull, 5), 2, STEEL, 12);
+                pieces.rod(cables(move, b)[0].to, add(s.grip, pull, 2.5), 1);
+                pieces.rod(add(s.grip, pull, 2.5), add(s.grip, pull, 5), 2);
             }
             break;
-        case 'strap': rod(cuff(r), norm(sub(r.knee, r.ankle)), 2.6, 5.2, PAD); break;
-        case 'handle': for (const s of b.sides) rod(s.grip, across(Z, s.palm), 5, 1.5, STEEL); break;
-        case 'pad': rod(add(lerp(r.ankle, l.ankle, 0.5), r.legFront, move.flip ? -8.8 : 8.8), Z, 16, 3.4, PAD); break;
-        case 'pads': for (const s of b.sides) mesh.box(add(s.shoulder, [0, 9, 3 * s.side]), [7, 0, 0], [0, 2.4, 0], [0, 0, 5], 1.8, PAD); break;
+        case 'strap': rod(cuff(r), norm(sub(r.knee, r.ankle)), 2.6, 5.2); break;
+        case 'handle': for (const s of b.sides) rod(s.grip, across(Z, s.palm), 5, 1.5); break;
+        case 'pad': rod(add(lerp(r.ankle, l.ankle, 0.5), r.legFront, move.flip ? -8.8 : 8.8), Z, 16, 3.4); break;
+        case 'pads': for (const s of b.sides) pieces.box(add(s.shoulder, [0, 9, 3 * s.side]), [7, 0, 0], [0, 2.4, 0], [0, 0, 5], 1.8); break;
         case 'platform': {
             const sole = norm(sub(r.toe, r.ankle));
             const away = across(sub(r.ankle, r.knee), sole);
-            mesh.box(add(add(lerp(r.ankle, l.ankle, 0.5), away, 6), sole, 4), mul(sole, 17), mul(away, 1.6), [0, 0, 22], 1.2, RUBBER);
+            pieces.box(add(add(lerp(r.ankle, l.ankle, 0.5), away, 6), sole, 4), mul(sole, 17), mul(away, 1.6), [0, 0, 22], 1.2);
             break;
         }
         default:
     }
-    for (const c of cables(move, b)) machine(mesh, move, c);
+    for (const c of cables(move, b)) machine(pieces, move, c);
 }
 
 // --- Cable machines ---
@@ -285,20 +212,20 @@ const towerHeight = (from) => Math.max(from[1] + 5, 112);
 const slack = new WeakMap();
 
 /** A plain column with a weight that rises as the cable is pulled, an arm, a pulley and the cable. */
-function machine(mesh, move, { from, to, tower }) {
+function machine(pieces, move, { from, to, tower }) {
     const long = (c) => Math.hypot(...sub(c.to, c.from));
     if (!slack.has(move)) slack.set(move, Math.min(...[0, 0.25, 0.5, 0.75, 1].map((t) => long(cables(move, skeleton(move, t))[0]))));
     const lift = Math.max(0, Math.min(50, long({ from, to }) - slack.get(move)));
     const top = towerHeight(from);
     const at = (x, y, z) => add(tower, [x, y, z]);
-    mesh.box(at(0, 1, 0), [6, 0, 0], [0, 1, 0], [0, 0, 10], 0.8, FRAME);
-    mesh.rod(at(0, 1, 0), at(0, top, 0), 1.6, FRAME);
-    mesh.box(at(0, 12 + lift, 0), [4, 0, 0], [0, 7, 0], [0, 0, 6.5], 1.5, RUBBER);
+    pieces.box(at(0, 1, 0), [6, 0, 0], [0, 1, 0], [0, 0, 10], 0.8);
+    pieces.rod(at(0, 1, 0), at(0, top, 0), 1.6);
+    pieces.box(at(0, 12 + lift, 0), [4, 0, 0], [0, 7, 0], [0, 0, 6.5], 1.5);
     const corner = [tower[0], from[1], from[2]];
-    if (Math.abs(corner[2] - tower[2]) > 1) mesh.rod([tower[0], from[1], tower[2]], corner, 1.3, FRAME);
-    if (Math.abs(corner[0] - from[0]) > 1) mesh.rod(corner, from, 1.3, FRAME);
-    mesh.lathe(from, Z, plate(3.4, 1.2, 0), RUBBER, 20);
-    mesh.rod(from, to, 0.45, STEEL, 6);
+    if (Math.abs(corner[2] - tower[2]) > 1) pieces.rod([tower[0], from[1], tower[2]], corner, 1.3);
+    if (Math.abs(corner[0] - from[0]) > 1) pieces.rod(corner, from, 1.3);
+    pieces.disc(from, Z, 3.4, 1.2);
+    pieces.rod(from, to, 0.45);
 }
 
 // --- Rotation arrows ---
@@ -407,26 +334,9 @@ function ahead(move, k, t, forward, length) {
     return path;
 }
 
-/** A line with a point at its end. */
-function arrow(mesh, path, solid) {
-    // Even steps, so it bends smoothly and the point has a fixed length.
-    const long = path.slice(1).map((p, i) => Math.hypot(...sub(p, path[i])));
-    const total = long.reduce((s, v) => s + v, 0);
-    const at = (d) => {
-        let i = 0;
-        while (i < long.length - 1 && d > long[i]) { d -= long[i]; i++; }
-        return lerp(path[i], path[i + 1], d / long[i]);
-    };
-    const head = 7;
-    const line = [];
-    for (let i = 0; i <= 18; i++) line.push(at(((total - head) * i) / 18));
-    mesh.ribbon(line, (v) => 0.25 + 0.55 * v, (v) => solid * smooth(0, 0.5, v), ARROW);
-    const [neck, tip] = [at(total - head - 0.4), at(total)];
-    const length = Math.hypot(...sub(tip, neck));
-    mesh.lathe(neck, norm(sub(tip, neck)), [[0, 0], [0, 2.2], [0.4, 2.4], [length, 0.15], [length, 0]], [...ARROW, solid], 18);
-}
-
-function arrows(mesh, move, t, forward, parts, near, eye) {
+/** The arrows for one moment, as `{ path, solid }`: where each runs, and how clearly it shows. */
+function arrows(move, t, forward, parts, near, eye) {
+    const list = [];
     const step = 0.03;
     const [a, b] = forward ? (t + step <= 1 ? [t, t + step] : [t - step, t]) : (t - step >= 0 ? [t, t - step] : [t + step, t]);
     const [from, to, now] = [a, b, t].map((v) => limbs(skeleton(move, v)));
@@ -453,48 +363,26 @@ function arrows(mesh, move, t, forward, parts, near, eye) {
         }
         // Arrows that point at the viewer say nothing, and a part that is standing still needs none.
         const solid = smooth(0.35, 0.6, Math.hypot(...cross(norm(sub(path[path.length - 1], path[0])), eye))) * smooth(0.05, 0.25, speed);
-        if (solid > 0.02) arrow(mesh, path, solid);
+        if (solid > 0.02) list.push({ path, solid });
     });
+    return list;
 }
 
-const HELD = ['barbell', 'dumbbell', 'cable', 'handle', 'wideBar', 'cables', 'rope'];
-/** How far each hand is closed, right and left: 1 around a bar, 0 flat on the floor, and loosely curled when it does nothing. */
-function grips(move) {
-    return ['', '2'].map((left) => {
-        const spot = move[`grab${left}`] ?? move.grab ?? move.k.some((k) => k[`grab${left}`]);
-        if (spot) return onBar(move) ? 1 : 0;
-        return HELD.includes(move.load) && !(left && move.load === 'cables' && move.hand2) ? 1 : 0.2;
-    });
-}
-
-/** Everything in one frame: how the bones sit, how the hands are closed, the equipment and the arrows. `near` limits arrows to one side of the body (1 or -1; 0 for both), and `eye` points at the viewer. */
+/** Everything in one frame: the joints, the equipment and the arrows. `near` limits arrows to one side of the body (1 or -1; 0 for both), and `eye` points at the viewer. */
 export function frame(move, t, forward, parts, near, eye) {
-    const b = skeleton(move, t);
-    const gear = new Mesh();
-    equipment(gear, move, b);
-    const over = new Mesh();
-    arrows(over, move, t, forward, parts, near, eye);
-    return { bones: pose(b), grip: grips(move), gear, arrows: over };
+    const body = skeleton(move, t);
+    const gear = new Pieces();
+    equipment(gear, move, body);
+    return { body, gear: gear.list, arrows: arrows(move, t, forward, parts, near, eye) };
 }
-
-/** Standing relaxed, for the body map. */
-export function standing() {
-    const move = { hip: [100, 82.4], torso: -90, foot: [99, 146, 13], hand: [2, 45, 13], k: [{}, {}] };
-    const b = skeleton(move, 0);
-    return { bones: pose(b), grip: grips(move), points: around(b) };
-}
-
-const around = (b) => [add(b.chest, b.up1, 31), b.hip, ...b.sides.flatMap((s) => [s.shoulder, s.elbow, s.grip, s.knee, s.toe])];
 
 /** Points around everything that has to stay in view over the whole move. */
 export function reach(move) {
     const points = [];
     for (let i = 0; i <= 8; i++) {
-        const b = skeleton(move, i / 8);
-        const joints = around(b);
-        if (move.load === 'barbell') for (const z of [-62, 62]) joints.push(add(move.at === 'back' ? backBar(b) : lerp(b.sides[0].grip, b.sides[1].grip, 0.5), [0, 0, z]));
-        for (const { from, tower } of cables(move, b)) for (const z of [-11, 11]) joints.push(add(tower, [0, 0, z]), add(tower, [0, towerHeight(from), z]));
-        for (const p of joints) points.push([p[0], Math.max(0, p[1]), p[2]]);
+        const { body: b, gear } = frame(move, i / 8, true, [], 0, Z);
+        const joints = [add(b.chest, b.up1, 25), b.hip, ...b.sides.flatMap((s) => [s.shoulder, s.elbow, s.grip, s.knee, s.toe])];
+        for (const p of [...joints, ...gear.flatMap((piece) => piece.points)]) points.push([p[0], Math.max(0, p[1]), p[2]]);
     }
     return points;
 }
