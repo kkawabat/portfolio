@@ -30,7 +30,7 @@ function build() {
     const tip = document.createElement('p');
     const note = document.createElement('p');
     note.className = 'gp-muted';
-    note.textContent = stage ? 'Yellow arrows show which way the body moves. Pink muscles do the work and purple ones help. The visor and chest light mark the front, and the lights along the spine mark the back. Drag to look around.'
+    note.textContent = stage ? 'Yellow arrows show which way the body moves. Pink muscles do the work and purple ones help. The visor marks the front, and the back is darker. Drag to look around.'
         : 'This browser can\'t show the 3D figure.';
     canvas.hidden = !stage;
     views.hidden = !stage;

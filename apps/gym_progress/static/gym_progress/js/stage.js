@@ -1,13 +1,11 @@
 // Draws the body, equipment, arrows and floor with WebGL, on one hidden canvas that is copied to the visible ones.
 import { BONES, MUSCLE_KEYS, sculpt } from './body.js';
 
-// A glowing hologram: brightest along its edges, with thin lines across it, and enough plain light to show the shape.
+// Plain and quiet: soft light in one color, with a thin bright line around the outside.
 const LIGHT = `precision highp float; uniform vec3 eye, right, up;
-vec3 lit(vec3 color, vec3 n, float crease, float height, float lines) {
-  float face = dot(n, eye), edge = pow(1.0 - max(face, 0.0), 1.7) * smoothstep(-0.45, 0.0, face) * mix(0.4, 1.0, crease);
-  float key = max(dot(n, normalize(eye * 0.6 + up * 0.7 - right * 0.5)), 0.0);
-  float line = smoothstep(0.8, 1.0, sin(height * 2.6)) * lines;
-  return color * ((0.14 + 0.72 * key * key) * crease * crease + 1.15 * edge + line) + (color * 0.4 + 0.25) * pow(edge, 3.0);
+vec3 lit(vec3 color, vec3 n) {
+  float face = max(dot(n, eye), 0.0), key = dot(n, normalize(eye * 0.7 + up * 0.7 - right * 0.45)) * 0.5 + 0.5;
+  return color * (0.16 + 0.62 * key * key) + (color * 0.75 + 0.12) * smoothstep(0.62, 0.95, 1.0 - face);
 }`;
 // While `flat` is on, only the shadow is drawn: the scene seen from below, fainter the higher it is.
 const PLACE = `uniform mat4 cam; uniform mediump float flatten; varying float high;
@@ -25,28 +23,22 @@ void main() { vec4 p = vec4(pos, 1.0); vec3 q = vec3(0.0), m = vec3(0.0);
     vec4 x = rows[b], y = rows[b + 1], z = rows[b + 2];
     q += w * vec3(dot(x, p), dot(y, p), dot(z, p)); m += w * vec3(dot(x.xyz, nor), dot(y.xyz, nor), dot(z.xyz, nor)); }
   n = m; at = pos; c = col; a = shade; front = nor.x; put(q); }`,
-        // Which way the body faces has to be clear at a glance: bright in front and dim behind, with a visor
-        // and a light on the chest, and a row of lights down the spine.
+        // Which way the body faces has to be clear at a glance: bright in front with a visor, and dark behind.
         fragment: `${LIGHT} varying vec3 n, at; varying vec4 c; varying float a, front; ${SHADOW}
-float inside(float d) { return smoothstep(0.25, -0.25, d); }
+float inside(float d) { return smoothstep(0.2, -0.2, d); }
 void main() { if (flatten > 0.5) { gl_FragColor = shade(); return; }
-  float side = abs(at.z), ahead = smoothstep(-0.3, 0.3, front);
-  vec3 color = mix(c.rgb * mix(vec3(0.34, 0.3, 0.52), vec3(1.0), ahead), c.rgb * mix(0.8, 1.0, ahead), c.a);
-  vec3 o = lit(color, normalize(n), a, high, 0.1);
-  float face = step(3.0, at.x) * step(56.0, at.y);
-  float visor = face * inside(abs(at.y - 62.3) - 1.5 + side * 0.06) * inside(side - 6.1);
-  o = mix(o, o * 0.3, face * (1.0 - visor) * inside(abs(at.y - 62.3) - 2.1) * inside(side - 6.5));
-  float chest = step(2.0, at.x) * inside(abs(length(vec2(at.z, at.y - 38.5)) - 2.0) - 0.45) + step(2.0, at.x) * inside(length(vec2(at.z, at.y - 38.5)) - 0.9);
-  float spine = step(at.x, -2.0) * step(4.0, at.y) * step(at.y, 52.0) * inside(max(side - 0.75, abs(mod(at.y, 3.6) - 1.8) - 0.95));
-  o = mix(o, vec3(0.86, 1.0, 1.0), max(visor, chest * 0.9)); o = mix(o, vec3(0.45, 0.55, 1.0), spine * 0.85);
-  gl_FragColor = vec4(min(o, 1.0), 1.0); }`,
+  float ahead = smoothstep(-0.7, 0.5, front);
+  vec3 color = c.rgb * mix(mix(vec3(0.36, 0.34, 0.6), vec3(1.0), ahead), vec3(mix(0.85, 1.0, ahead)), c.a);
+  vec3 o = lit(color, normalize(n)) * mix(0.8, 1.0, a);
+  float visor = step(1.0, at.x) * inside(length(vec2(max(abs(at.z) - 3.4, 0.0), at.y - 62.0)) - 1.3);
+  gl_FragColor = vec4(min(mix(o, vec3(0.9, 1.0, 1.0), visor), 1.0), 1.0); }`,
     },
     gear: {
         inputs: { pos: 3, nor: 3, col: 4 },
         vertex: `attribute vec3 pos, nor; attribute vec4 col; varying vec3 n; varying vec4 c; ${PLACE}
 void main() { n = nor; c = col; put(pos); }`,
         fragment: `${LIGHT} varying vec3 n; varying vec4 c; ${SHADOW}
-void main() { gl_FragColor = flatten > 0.5 ? shade() : vec4(min(lit(c.rgb, normalize(n), 1.0, high, 0.1), 1.0), 1.0); }`,
+void main() { gl_FragColor = flatten > 0.5 ? shade() : vec4(min(lit(c.rgb, normalize(n)), 1.0), 1.0); }`,
     },
     arrows: {
         inputs: { pos: 3, nor: 3, col: 4 },
@@ -61,8 +53,7 @@ void main() { vec3 m = normalize(n); float l = 0.78 + 0.22 * dot(m, normalize(ey
         fragment: `precision highp float; varying vec2 at; uniform sampler2D shadow;
 void main() { float s = 0.0;
   for (int i = 0; i < 24; i++) { float t = float(i) * 2.4, r = sqrt((float(i) + 0.5) / 24.0) * 0.05; s += texture2D(shadow, at * 0.5 + 0.5 + vec2(cos(t), sin(t)) * r).a; }
-  vec2 g = abs(fract(at * 7.0) - 0.5); float line = smoothstep(0.475, 0.495, max(g.x, g.y));
-  float fade = 1.0 - smoothstep(0.2, 0.95, length(at)); float glow = (line * 0.3 + s / 24.0 * 0.3) * fade;
+  float glow = s / 24.0 * 0.32 * (1.0 - smoothstep(0.2, 0.95, length(at)));
   gl_FragColor = vec4(vec3(0.2, 0.62, 1.0) * glow, glow); }`,
     },
 };
@@ -267,7 +258,7 @@ class Stage {
         blur.drawImage(canvas, 0, 0, ...tiny);
         pen.save();
         pen.globalCompositeOperation = 'lighter';
-        pen.globalAlpha = 0.6;
+        pen.globalAlpha = 0.3;
         pen.imageSmoothingQuality = 'high';
         pen.drawImage(this.small, 0, 0, w, h);
         pen.restore();

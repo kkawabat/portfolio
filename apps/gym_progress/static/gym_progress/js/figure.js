@@ -3,12 +3,12 @@ import { ARM, HALF_SPINE, HIP, LEG, pose, SHOULDER } from './body.js';
 import { poseAt } from './moves.js';
 import { across, add, cross, dot, lerp, mul, norm, smooth, spin, sub } from './vec.js';
 
-const PAD = [0.25, 0.3, 0.75];
-const FRAME = [0.35, 0.42, 0.8];
-const BLOCK = [0.25, 0.3, 0.75];
-const STEEL = [0.6, 0.7, 1];
-const RUBBER = [0.27, 0.32, 0.85];
-const RIM = [0.42, 0.48, 1];
+// Equipment stays in the background: two quiet blues, and a lighter one for what the hands hold.
+const PAD = [0.2, 0.25, 0.56];
+const FRAME = [0.2, 0.25, 0.56];
+const BLOCK = [0.2, 0.25, 0.56];
+const STEEL = [0.5, 0.58, 0.9];
+const RUBBER = [0.3, 0.36, 0.78];
 const ARROW = [1, 0.9, 0.3];
 
 /** From the page's side view (y down, floor at 150) to the scene (y up, floor at 0). */
@@ -185,8 +185,7 @@ class Mesh {
 
 // --- Equipment ---
 const Z = [0, 0, 1];
-const plate = (r, t, s) => [[-t, 1.2], [-t, r * 0.3, RIM], [-t * 0.55, r * 0.34], [-t * 0.55, r * 0.74], [-t, r * 0.8, RIM], [-t, r * 0.94], [-t * 0.5, r], [t * 0.5, r], [t, r * 0.94, RIM],
-    [t, r * 0.8], [t * 0.55, r * 0.74], [t * 0.55, r * 0.34, RIM], [t, r * 0.3, RIM], [t, 1.2]].map(([a, ...rest]) => [a + s, ...rest]);
+const plate = (r, t, s) => [[-t, 0], [-t, r - 0.7], [-t + 0.7, r], [t - 0.7, r], [t, r - 0.7], [t, 0]].map(([a, radius]) => [a + s, radius]);
 
 function equipment(mesh, move, b) {
     for (const [kind, ...n] of move.props ?? []) {
@@ -211,7 +210,7 @@ function equipment(mesh, move, b) {
     const rod = (c, axis, half, radius, color) => mesh.rod(add(c, axis, -half), add(c, axis, half), radius, color);
     const dumbbell = (c, axis) => {
         rod(c, axis, 5, 1, STEEL);
-        for (const s of [-1, 1]) mesh.lathe(add(c, axis, s * 7), axis, [[-2.7, 0], [-2.7, 3.7, RIM], [-1.9, 4.7], [1.9, 4.7, RIM], [2.7, 3.7], [2.7, 1.6, STEEL], [2.7, 0]], RUBBER, 24);
+        for (const s of [-1, 1]) mesh.lathe(add(c, axis, s * 7), axis, plate(4.5, 2.6, 0), RUBBER, 24);
     };
     switch (move.load) {
         case 'barbell': {
@@ -246,7 +245,7 @@ function equipment(mesh, move, b) {
             for (const s of b.sides) {
                 const pull = norm(sub(s.grip, cables(move, b)[0].to));
                 mesh.rod(cables(move, b)[0].to, add(s.grip, pull, 2.5), 1, FRAME, 8);
-                mesh.rod(add(s.grip, pull, 2.5), add(s.grip, pull, 5), 2, RIM, 12);
+                mesh.rod(add(s.grip, pull, 2.5), add(s.grip, pull, 5), 2, STEEL, 12);
             }
             break;
         case 'strap': rod(cuff(r), norm(sub(r.knee, r.ankle)), 2.6, 5.2, PAD); break;
@@ -283,28 +282,22 @@ function cables(move, b) {
 
 const cuff = (s) => add(s.ankle, norm(sub(s.knee, s.ankle)), 6);
 const towerHeight = (from) => Math.max(from[1] + 5, 112);
-const STACK = 10;
 const slack = new WeakMap();
 
-/** A column with a weight stack that rises as the cable is pulled, an arm, a pulley and the cable. */
+/** A plain column with a weight that rises as the cable is pulled, an arm, a pulley and the cable. */
 function machine(mesh, move, { from, to, tower }) {
     const long = (c) => Math.hypot(...sub(c.to, c.from));
     if (!slack.has(move)) slack.set(move, Math.min(...[0, 0.25, 0.5, 0.75, 1].map((t) => long(cables(move, skeleton(move, t))[0]))));
     const lift = Math.max(0, Math.min(50, long({ from, to }) - slack.get(move)));
     const top = towerHeight(from);
     const at = (x, y, z) => add(tower, [x, y, z]);
-    mesh.box(at(0, 1.5, 0), [7, 0, 0], [0, 1.5, 0], [0, 0, 11], 1, BLOCK);
-    mesh.box(at(0, top, 0), [3, 0, 0], [0, 2, 0], [0, 0, 11], 1, FRAME);
-    for (const z of [-9, 9]) mesh.rod(at(0, 2, z), at(0, top, z), 1.6, FRAME);
-    for (let i = 0; i < STACK; i++) {
-        const raised = i >= STACK - 4;
-        mesh.box(at(0, 6 + i * 3.4 + (raised ? lift : 0), 0), [4.5, 0, 0], [0, 1.4, 0], [0, 0, 6.5], 0.6, raised ? RIM : RUBBER);
-    }
-    mesh.rod(at(0, 4 + STACK * 3.4 + lift, 0), at(0, top, 0), 0.5, STEEL, 6);
+    mesh.box(at(0, 1, 0), [6, 0, 0], [0, 1, 0], [0, 0, 10], 0.8, FRAME);
+    mesh.rod(at(0, 1, 0), at(0, top, 0), 1.6, FRAME);
+    mesh.box(at(0, 12 + lift, 0), [4, 0, 0], [0, 7, 0], [0, 0, 6.5], 1.5, RUBBER);
     const corner = [tower[0], from[1], from[2]];
     if (Math.abs(corner[2] - tower[2]) > 1) mesh.rod([tower[0], from[1], tower[2]], corner, 1.3, FRAME);
     if (Math.abs(corner[0] - from[0]) > 1) mesh.rod(corner, from, 1.3, FRAME);
-    mesh.lathe(from, Z, [[-1.2, 0], [-1.2, 3.6, RIM], [-0.5, 2.8], [0.5, 2.8], [1.2, 3.6, RIM], [1.2, 0]], RUBBER, 20);
+    mesh.lathe(from, Z, plate(3.4, 1.2, 0), RUBBER, 20);
     mesh.rod(from, to, 0.45, STEEL, 6);
 }
 
@@ -427,10 +420,10 @@ function arrow(mesh, path, solid) {
     const head = 7;
     const line = [];
     for (let i = 0; i <= 18; i++) line.push(at(((total - head) * i) / 18));
-    mesh.ribbon(line, (v) => 0.35 + 0.75 * v, (v) => solid * smooth(0, 0.5, v), ARROW);
+    mesh.ribbon(line, (v) => 0.25 + 0.55 * v, (v) => solid * smooth(0, 0.5, v), ARROW);
     const [neck, tip] = [at(total - head - 0.4), at(total)];
     const length = Math.hypot(...sub(tip, neck));
-    mesh.lathe(neck, norm(sub(tip, neck)), [[0, 0], [0, 2.9], [0.5, 3.1], [length, 0.15], [length, 0]], [...ARROW, solid], 18);
+    mesh.lathe(neck, norm(sub(tip, neck)), [[0, 0], [0, 2.2], [0.4, 2.4], [length, 0.15], [length, 0]], [...ARROW, solid], 18);
 }
 
 function arrows(mesh, move, t, forward, parts, near, eye) {

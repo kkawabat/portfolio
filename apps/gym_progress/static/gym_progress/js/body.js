@@ -83,6 +83,109 @@ function normals(pos, index) {
     return out;
 }
 
+/** For each point, the points it shares an edge with. */
+function neighbors(count, index) {
+    const near = Array.from({ length: count }, () => new Set());
+    for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) {
+        const [a, b] = [index[i + k], index[i + ((k + 1) % 3)]];
+        near[a].add(b);
+        near[b].add(a);
+    }
+    return near.map((set) => Uint16Array.from(set));
+}
+
+/** Moves the chosen points towards the average of their neighbors, or away from it when `by` is below 0. */
+function relax(pos, near, chosen, by) {
+    const old = pos.slice();
+    for (const i of chosen) {
+        const list = near[i];
+        let [x, y, z] = [0, 0, 0];
+        for (let n = 0; n < list.length; n++) {
+            const j = list[n] * 3;
+            x += old[j];
+            y += old[j + 1];
+            z += old[j + 2];
+        }
+        pos[i * 3] += (x / list.length - old[i * 3]) * by;
+        pos[i * 3 + 1] += (y / list.length - old[i * 3 + 1]) * by;
+        pos[i * 3 + 2] += (z / list.length - old[i * 3 + 2]) * by;
+    }
+}
+
+// Small details that general smoothing leaves behind, as `[x, y, z, how far around]`: the chest and the navel.
+const SPOTS = [[7.5, 32, 7.4, 4], [7.5, 32, -7.4, 4], [6.6, 12, 0, 2.5]];
+
+/** Takes the muscles and other bumps off. Each round pulls the points together and pushes them back a little less far, so the whole keeps its size. The head, hands and feet get their shape in `mold`, so they are left out to save time. */
+function soften(pos, near) {
+    const all = near.flatMap((list, i) => (list.length && pos[i * 3 + 1] < 56 && pos[i * 3 + 1] > -64 && Math.abs(pos[i * 3 + 2]) < 53 ? [i] : []));
+    const spots = all.filter((i) => SPOTS.some(([x, y, z, far]) => Math.hypot(pos[i * 3] - x, pos[i * 3 + 1] - y, pos[i * 3 + 2] - z) < far));
+    for (let round = 0; round < 150; round++) relax(pos, near, spots, 1);
+    for (let round = 0; round < 100; round++) for (const by of [0.5, -0.52]) relax(pos, near, all, by);
+}
+
+// The mesh is a detailed person. The figure is a plain one, so its limbs become smooth tubes and its head, hands and feet simple rounded shapes.
+// Tubes are rows of `[along the limb, how far forward the middle is, radius]`.
+const ARM_TUBE = [[0, 0.6, 4.9], [12, 0.6, 4.5], [24, 0.7, 3.5], [32, 0.7, 3.4], [48, 0.1, 2.2]];
+const LEG_TUBE = [[0, 0.4, 6.6], [16, 0.6, 6], [31, 0.2, 4.6], [40, -1.6, 4.6], [58, -0.9, 2.7], [66, -0.9, 2.6]];
+const NECK_TUBE = [[0, 0.6, 4.4]];
+const HEAD = { middle: [1.7, 61.4, 0], size: [7.2, 9.1, 6.3] };
+const FOOT = { middle: [4.2, -65.8, 23], size: [9.6, 4.6, 3.7] };
+// The sole is flat and curves up a little at the toes.
+const sole = (x) => -66.6 + 0.2 * Math.max(0, x - 5);
+// Along the arm, forward, and through the palm.
+const FIST = { middle: [52.4, 0.2, 0], size: [4.2, 3.7, 3.4] };
+const FLAT = { middle: [55, 0.2, -1.6], size: [8.4, 4, 2] };
+
+/** Moves the points in `pos` onto the simple shapes, and returns which way they face there: `[x, y, z, how much]` for each. */
+function mold(pos, limbs, hand) {
+    const facing = new Float32Array((pos.length / 3) * 4);
+    const palm = cross(ARM_DOWN, X);
+    const tube = (p, rows, from, down, by) => {
+        const q = sub(p, from);
+        const along = dot(q, down);
+        const n = Math.max(0, rows.findLastIndex((r) => r[0] <= along));
+        const [a, b] = [rows[n], rows[Math.min(n + 1, rows.length - 1)]];
+        const t = smooth(a[0], Math.max(b[0], a[0] + 1), along);
+        const middle = add(add(from, down, along), X, a[1] + (b[1] - a[1]) * t);
+        return halfwayTo(p, add(middle, norm(sub(p, middle)), a[2] + (b[2] - a[2]) * t), by);
+    };
+    const halfwayTo = (p, q, by) => p.map((v, k) => v + (q[k] - v) * by);
+    /** The nearest way out to a rounded shape whose own directions are `axes`. */
+    const ball = (p, { middle, size }, axes, origin) => {
+        const q = sub(p, origin);
+        const out = norm(axes.map((axis, k) => (dot(q, axis) - middle[k]) / size[k]));
+        const mix = (list) => axes.reduce((sum, axis, k) => add(sum, axis, list[k]), [0, 0, 0]);
+        return { at: add(origin, mix(out.map((v, k) => middle[k] + v * size[k]))), faces: norm(mix(out.map((v, k) => v / size[k]))) };
+    };
+    const plain = [X, [0, 1, 0], [0, 0, 1]];
+    for (let i = 0; i < pos.length / 3; i++) {
+        const side = pos[i * 3 + 2] < 0 ? -1 : 1;
+        let p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2] * side];
+        const [u, v] = [dot(sub(p, JOINT), ARM_DOWN), dot(sub(p, SOCKET), LEG_DOWN)];
+        const [isArm, isLeg] = [limbs[i * 2], limbs[i * 2 + 1]];
+        let shape = null;
+        let by = 0;
+        if (p[1] > 45 && !(isArm > 0.5)) {
+            p = tube(p, NECK_TUBE, [0, 45, 0], [0, 1, 0], smooth(47.5, 51, p[1]) * (1 - smooth(54, 57, p[1])));
+            by = smooth(52, 55, p[1]);
+            shape = ball(p, HEAD, plain, [0, 0, 0]);
+        } else if (p[1] < 14 && p[2] < 32) {
+            p = tube(p, LEG_TUBE, SOCKET, LEG_DOWN, isLeg * smooth(5, 17, v) * (1 - smooth(57, 62, v)));
+            by = smooth(-58, -64, p[1]);
+            shape = ball(p, FOOT, plain, [0, 0, 0]);
+            if (shape.at[1] < sole(shape.at[0])) { shape.at[1] = sole(shape.at[0]); shape.faces = [0, -1, 0]; }
+        } else {
+            p = tube(p, ARM_TUBE, JOINT, ARM_DOWN, isArm * smooth(4, 13, u));
+            by = smooth(46.5, 50.5, u);
+            shape = ball(p, hand, [ARM_DOWN, X, palm], JOINT);
+        }
+        p = halfwayTo(p, shape.at, by);
+        pos.set([p[0], p[1], p[2] * side], i * 3);
+        facing.set([shape.faces[0], shape.faces[1], shape.faces[2] * side, by], i * 4);
+    }
+    return facing;
+}
+
 /** The body at rest: points and normals with open hands and with closed ones (`grip`), soft shading in the creases, bones, and how much each point belongs to each muscle. */
 export function sculpt() {
     if (sculpted) return sculpted;
@@ -99,7 +202,7 @@ export function sculpt() {
     const [shades, limbs, names, parts] = [take(Uint8Array, half), take(Uint8Array, half * 2), take(Uint8Array, half), take(Uint8Array, half * 2)];
     const count = half * 2 - middle;
     const out = {
-        count, pos: new Float32Array(count * 3), grip: { pos: new Float32Array(count * 3) }, shade: new Float32Array(count),
+        count, pos: new Float32Array(count * 3), grip: { pos: new Float32Array(count * 3) }, shade: new Float32Array(count), limbs: new Float32Array(count * 2),
         bone: new Float32Array(count * 4), weight: new Float32Array(count * 4), muscle: new Float32Array(count * MUSCLE_KEYS.length), index: new Uint16Array(faces * 12),
     };
     const other = (i) => (i < middle ? i : i + half - middle);
@@ -109,6 +212,7 @@ export function sculpt() {
         const p = place(points, i);
         out.pos.set(p, to * 3);
         out.grip.pos.set(i < half - hand ? p : place(closed, i - half + hand), to * 3);
+        out.limbs.set([limbs[i * 2] / 255, limbs[i * 2 + 1] / 255], to * 2);
         out.shade[to] = shades[i] / 255;
         boneWeights(...p, limbs[i * 2] / 255, limbs[i * 2 + 1] / 255).forEach(([b, w], j) => { out.bone[to * 4 + j] = b; out.weight[to * 4 + j] = w; });
         out.muscle[to * MUSCLE_KEYS.length + (names[i] >> 4)] += parts[i * 2] / 255;
@@ -119,8 +223,14 @@ export function sculpt() {
         out.index.set([a, b, c, a, c, d], f * 12);
         out.index.set([a, c, b, a, d, c].map(other), f * 12 + 6);
     }
-    out.nor = normals(out.pos, out.index);
-    out.grip.nor = normals(out.grip.pos, out.index);
+    const near = neighbors(count, out.index);
+    for (const [body, hand] of [[out, FLAT], [out.grip, FIST]]) {
+        soften(body.pos, near);
+        const facing = mold(body.pos, out.limbs, hand);
+        body.nor = normals(body.pos, out.index);
+        for (let i = 0; i < count; i++) out.shade[i] = Math.max(out.shade[i], facing[i * 4 + 3]);
+        for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) body.nor[i * 3 + k] += (facing[i * 4 + k] - body.nor[i * 3 + k]) * facing[i * 4 + 3];
+    }
     sculpted = out;
     return out;
 }
