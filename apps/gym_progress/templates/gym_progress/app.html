@@ -1,0 +1,129 @@
+<div id="content-app" class="content-div gp-app">
+    <h1>Gym progress</h1>
+    <p id="gp-notice" class="gp-panel gp-notice" role="alert" hidden></p>
+    <p id="gp-sample-bar" class="gp-panel gp-notice" hidden>This is sample data. Nothing you do here is saved. <button type="button" id="gp-sample-exit">Back to my log</button></p>
+
+    <nav class="gp-tabs" aria-label="Views">
+        <button type="button" data-tab="log">Today</button>
+        <button type="button" data-tab="body">Body</button>
+        <button type="button" data-tab="progress">Progress</button>
+        <button type="button" data-tab="history">History</button>
+        <button type="button" data-tab="settings">Settings</button>
+    </nav>
+
+    <section id="gp-tab-log">
+        <h2 id="gp-plan-title">Today's workout</h2>
+        <p id="gp-plan-status" class="gp-muted"></p>
+        <div id="gp-plan-map" class="gp-panel" hidden>
+            <h2>What you worked today</h2>
+            <div id="gp-plan-map-body"></div>
+        </div>
+        <div id="gp-plan"></div>
+        <details id="gp-other">
+        <summary>Log something else</summary>
+        <form id="gp-set-form" class="gp-panel" autocomplete="off">
+            <div class="gp-row gp-wide-first">
+                <label>Exercise <input id="gp-set-exercise" list="gp-exercise-list" required maxlength="60"></label>
+                <label>Date <input id="gp-set-date" type="date" required></label>
+            </div>
+            <datalist id="gp-exercise-list"></datalist>
+            <div id="gp-chips" class="gp-chips"></div>
+            <p id="gp-last-time" class="gp-muted"></p>
+            <div class="gp-row">
+                <div><label for="gp-set-weight" id="gp-set-weight-label">Weight</label>
+                    <span class="gp-stepper"><button type="button" id="gp-weight-down" aria-label="Less weight">−</button><input id="gp-set-weight" type="number" inputmode="decimal" min="0" max="2000" step="any" placeholder="0"><button type="button" id="gp-weight-up" aria-label="More weight">+</button></span></div>
+                <div><label for="gp-set-reps">Reps</label>
+                    <span class="gp-stepper"><button type="button" id="gp-reps-down" aria-label="Fewer reps">−</button><input id="gp-set-reps" type="number" inputmode="numeric" min="1" max="500" step="1" required><button type="button" id="gp-reps-up" aria-label="More reps">+</button></span></div>
+            </div>
+            <div class="gp-actions">
+                <button type="submit" id="gp-set-save" class="gp-primary">Add set</button>
+                <button type="button" id="gp-set-cancel" hidden>Cancel edit</button>
+            </div>
+            <p class="gp-muted">Leave weight at 0 for body weight exercises.</p>
+        </form>
+        </details>
+        <h2 id="gp-day-title"></h2>
+        <div id="gp-day-sets"></div>
+        <form id="gp-body-form" class="gp-panel" autocomplete="off">
+            <div class="gp-row">
+                <label><span id="gp-body-weight-label">Body weight</span> <input id="gp-body-weight" type="number" inputmode="decimal" min="1" max="1500" step="any" required></label>
+                <button type="submit">Save body weight</button>
+            </div>
+            <p id="gp-body-last" class="gp-muted"></p>
+        </form>
+    </section>
+
+    <section id="gp-tab-body" hidden>
+        <div class="gp-panel">
+            <div class="gp-chips">
+                <button type="button" id="gp-body-today">Today</button>
+                <button type="button" id="gp-body-week">Last 7 days</button>
+            </div>
+            <div id="gp-body-map"></div>
+            <p id="gp-body-note"></p>
+            <p id="gp-body-unknown" class="gp-muted" hidden></p>
+        </div>
+        <h2>By muscle</h2>
+        <p class="gp-muted">How much you worked it, and your estimated one-rep maximum.</p>
+        <div id="gp-muscles"></div>
+        <div class="gp-panel">
+            <h2>Strength check</h2>
+            <p>I tell you what to lift, you tell me your best set, and I work out your maximum for each muscle group. Your workouts then use weights that fit.</p>
+            <p id="gp-check-status" class="gp-muted"></p>
+            <button type="button" id="gp-check-start" class="gp-primary"></button>
+            <div id="gp-check" class="gp-check" hidden></div>
+            <p class="gp-muted">Skip anything that hurts. If you have an injury or a heart condition, ask a doctor before testing your maximum.</p>
+        </div>
+    </section>
+
+    <section id="gp-tab-progress" hidden>
+        <div id="gp-progress-empty" class="gp-panel" hidden>
+            <p>Your charts start after your first set.</p>
+            <button type="button" id="gp-sample-start">See it with sample data</button>
+        </div>
+        <div id="gp-progress-main">
+            <div class="gp-row gp-filters">
+                <label>Exercise <select id="gp-chart-exercise"></select></label>
+                <label>Show <select id="gp-chart-metric"></select></label>
+                <label>Period <select id="gp-chart-range"><option value="90">3 months</option><option value="365">1 year</option><option value="0">All time</option></select></label>
+            </div>
+            <div class="gp-panel">
+                <h2 id="gp-chart-title"></h2>
+                <p id="gp-chart-summary" class="gp-muted"></p>
+                <div id="gp-chart"></div>
+                <details><summary>Show as a table</summary><div id="gp-chart-table"></div></details>
+            </div>
+            <dl id="gp-stats" class="gp-stats"></dl>
+        </div>
+        <div id="gp-body-panel" class="gp-panel">
+            <h2>Body weight</h2>
+            <p id="gp-body-summary" class="gp-muted"></p>
+            <div id="gp-body-chart"></div>
+            <details><summary>Show as a table</summary><div id="gp-body-table"></div></details>
+        </div>
+    </section>
+
+    <section id="gp-tab-history" hidden><div id="gp-history"></div></section>
+
+    <section id="gp-tab-settings" hidden>
+        <div class="gp-panel">
+            <h2>Your workouts</h2>
+            <label>Equipment <select id="gp-plan-equipment"></select></label>
+            <label>Goal <select id="gp-plan-goal"></select></label>
+            <label>Workout length <select id="gp-plan-length"></select></label>
+        </div>
+        <div class="gp-panel">
+            <label>Weights in <select id="gp-unit"><option value="lb">pounds (lb)</option><option value="kg">kilograms (kg)</option></select></label>
+            <p class="gp-muted">Sets you already logged are converted for display and never rewritten.</p>
+        </div>
+        <div class="gp-panel">
+            <h2>Backup</h2>
+            <p class="gp-muted">Your log lives only in this browser. Copy it now and then, or to move it to another device. Safari can clear it if you don't open the app for a week, unless you add it to your home screen.</p>
+            <label>Backup text <textarea id="gp-backup" rows="5" spellcheck="false" placeholder="Paste a backup here to restore it"></textarea></label>
+            <div class="gp-actions">
+                <button type="button" id="gp-backup-copy">Copy my log</button>
+                <button type="button" id="gp-backup-restore">Restore from this text</button>
+            </div>
+        </div>
+    </section>
+</div>

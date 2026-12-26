@@ -1,0 +1,20 @@
+{% extends "project_base.html" %}
+{% load static %}
+{% block title %}Gym Progress{% endblock title %}
+{% block ref %}
+<link rel="stylesheet" type="text/css" href="{% static 'gym_progress/css/gym_progress.css' %}">
+{% endblock ref %}
+
+{% block body %}
+<div class="project-div fade-in-right">
+    <div id="content-div">
+        {% include "gym_progress/app.html" %}
+    </div>
+</div>
+<div id="gp-toast" class="gp-app" role="status" hidden><span id="gp-toast-text"></span> <button type="button" id="gp-toast-undo">Undo</button></div>
+<script type="module" src="{% static 'gym_progress/js/main.js' %}"></script>
+{% endblock body %}
+
+{% block project_about %}
+{% include "gym_progress/details.html" %}
+{% endblock project_about %}

@@ -1,7 +1,7 @@
 # Portfolio — Kan Kawabata
 
 Personal portfolio and interactive project showcase at kankawabata.com.
-A Django monolith serving server-rendered pages with 11 interactive demos
+A Django monolith serving server-rendered pages with 12 interactive demos
 spanning ML, audio processing, computer vision, NLP, and device sensors.
 
 ## Architecture
@@ -67,6 +67,7 @@ multiplayer idea goes in `gamework/examples/`.
 | `eliza_parser` | ELIZA chatbot | — |
 | `you_laugh_you_lose` | Keep-a-straight-face challenge scored by webcam | MediaPipe, YouTube IFrame API |
 | `tilt_breakout` | Brick breaker steered by phone tilt | DeviceOrientation, canvas |
+| `gym_progress` | Picks each workout, logs it, maps the muscles worked and estimates maximums, saved in the browser only | localStorage, WebGL |
 
 ## External services
 

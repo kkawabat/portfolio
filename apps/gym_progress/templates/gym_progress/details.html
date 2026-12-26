@@ -1,0 +1,60 @@
+<div id="content-details" class="content-div project">
+    <h3>Introduction</h3>
+    <p>
+        Gym Progress picks your workout, logs it, and shows how each exercise changes over time. Open it and
+        do what it says.
+    </p>
+
+    <h3>How it picks your workout</h3>
+    <ul>
+        <li>Two full-body workouts alternate. You get the one whose main lifts have waited longest, so a missed
+            day never puts you behind.</li>
+        <li>Set the equipment you have under Settings: a full gym with cable machines, cable machines only,
+            dumbbells, or nothing. Swap steps through the other exercises that fit the same spot.</li>
+        <li>Press Animate to see a 3D figure do the exercise. Yellow arrows show which way the body moves, the
+            working muscles are pink, and you can pick a view or drag to look around.</li>
+        <li>The app sets the weight and reps, and each exercise starts light. After your sets you rate how hard
+            it was, and that decides the next workout with that exercise.</li>
+        <li>Very easy and easy add weight, or reps first when the weight is still small. Neutral adds one rep, and
+            weight once you reach the top of the rep range. Difficult changes nothing. Very difficult takes off
+            about 10%. Exercises without weights get more or fewer reps instead.</li>
+        <li>If you have been away for more than three weeks, the weight drops by about 10%.</li>
+        <li>If you did something different from the plan, press Edit on that set under Done today.</li>
+        <li>It only knows what you log. Stop if something hurts, and swap the exercise.</li>
+    </ul>
+
+    <h3>How the body map is colored</h3>
+    <ul>
+        <li>Each set counts as 1 for the main muscles and 0.5 for the ones that help. A deadlift set gives your
+            glutes, hamstrings and lower back 1 each, and your quads, upper back, lats and forearms 0.5.</li>
+        <li>In one day, 2 to 10 sets is on target. Over 7 days, 4 to 20 sets is on target. Less is underused and
+            more is overused.</li>
+        <li>These limits are rules of thumb. "Overused" means more sets than most people benefit from. It can't
+            tell you whether you are injured or recovered.</li>
+    </ul>
+
+    <h3>How your maximums are estimated</h3>
+    <ul>
+        <li>Each muscle group is measured by one exercise, such as the bench press for the chest. Other muscles
+            help in every lift, so it is the maximum for that lift, not for the muscle alone.</li>
+        <li>The best set of up to 10 reps from the last 90 days counts, from a check or a normal workout.
+            Estimates from about 5 reps are the most accurate.</li>
+        <li>Exercises without weights show the most reps you did in one set.</li>
+    </ul>
+
+    <h3>Where the log lives</h3>
+    <p>
+        Everything stays in this browser's <code>localStorage</code>. Nothing is sent to the server, so each
+        visitor sees only their own log. The Settings tab copies the log as text, which is also how to move it
+        to another device.
+    </p>
+
+    <h3>How the numbers work</h3>
+    <ul>
+        <li>Estimated 1-rep max uses the Epley formula: weight &times; (1 + reps / 30). It gets less reliable
+            above about ten reps.</li>
+        <li>Weights keep the unit they were entered in and are converted only for display.</li>
+        <li>Exercises logged at 0 weight are charted by reps instead.</li>
+        <li>Weeks start on Monday.</li>
+    </ul>
+</div>

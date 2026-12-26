@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'apps.webcam_ruler',
     'apps.you_laugh_you_lose',
     'apps.tilt_breakout',
+    'apps.gym_progress',
     'apps.voice_stripper',
     'apps.web_soundboard',
     'apps.chat_highlights',

@@ -1,0 +1,116 @@
+/* Gym Progress. Element rules are wrapped in :where() so the .gp- classes can override them. */
+
+.gp-app { --gp-line: rgba(255, 255, 255, 0.15); --gp-muted: #b5b5b5; color-scheme: dark; font-size: 16px; line-height: 1.5; }
+.gp-app * { min-width: 0; }
+.gp-app [hidden], .gp-app[hidden] { display: none !important; }
+#content-app.gp-app { width: 100%; max-width: 44em; margin: 0 auto; }
+:where(.gp-app) h1 { font-size: 1.75em; margin: 0 0 0.6em; text-align: center; }
+:where(.gp-app) p { margin-bottom: 0; }
+:where(.gp-app) h2 { font-size: 1.15em; margin-bottom: 0.4em; }
+:where(.gp-app) h3 { font-size: 1em; overflow-wrap: anywhere; }
+.gp-muted { color: var(--gp-muted); font-size: 0.875em; }
+
+.gp-panel { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--gp-line); border-radius: 8px; padding: 1em; margin: 1em 0; }
+.gp-panel > * + * { margin-top: 0.75em; }
+.gp-notice { border-color: orange; }
+
+:where(.gp-app) button, :where(.gp-app) input, :where(.gp-app) select, :where(.gp-app) textarea {
+    font: inherit;
+    color: #fff;
+    background: #2a2a2a;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 6px;
+    min-height: 44px;
+    padding: 0.4em 0.7em;
+}
+:where(.gp-app) button { cursor: pointer; background: rgba(255, 255, 255, 0.08); }
+:where(.gp-app) button:hover { border-color: orange; }
+.gp-app :focus-visible { outline: 2px solid orange; outline-offset: 2px; }
+.gp-primary { background: orange; border-color: orange; color: #222; font-weight: 700; flex: 1; }
+:where(.gp-app) input, :where(.gp-app) select, :where(.gp-app) textarea { width: 100%; display: block; }
+:where(.gp-app) label { display: block; color: var(--gp-muted); font-size: 0.875em; }
+:where(.gp-app) label input, :where(.gp-app) label select, :where(.gp-app) label textarea { font-size: 16px; margin-top: 0.25em; }
+
+.gp-tabs { display: grid; grid-template-columns: repeat(5, auto); gap: 0.15em; border: 1px solid var(--gp-line); border-radius: 8px; padding: 0.2em; }
+.gp-tabs button { background: none; border-color: transparent; color: var(--gp-muted); padding: 0.3em; }
+.gp-tabs button[aria-current] { background: rgba(255, 165, 0, 0.15); color: orange; }
+
+.gp-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75em; align-items: end; }
+.gp-wide-first { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.gp-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1em; }
+.gp-stepper { display: flex; gap: 0.25em; margin-top: 0.25em; }
+.gp-stepper input { margin: 0; text-align: center; font-size: 1.25rem; font-weight: 700; padding: 0.2em; appearance: textfield; -moz-appearance: textfield; }
+.gp-stepper input::-webkit-inner-spin-button { display: none; }
+.gp-stepper button { width: 44px; flex: none; font-size: 1.25rem; padding: 0; }
+.gp-chips, .gp-actions { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.gp-chips button[aria-pressed=true] { border-color: orange; color: orange; }
+
+#gp-plan-title { margin-top: 1em; }
+#gp-plan, #gp-muscles { display: grid; gap: 0.5em; margin: 0.75em 0 1.25em; }
+.gp-plan-row { display: flex; align-items: center; gap: 1em; width: 100%; text-align: left; padding: 0.6em 1em; border-color: var(--gp-line); }
+.gp-plan-row small { display: block; font-size: 0.875rem; color: var(--gp-muted); }
+.gp-plan-row .gp-what { flex: 1; overflow-wrap: anywhere; }
+.gp-plan-open { margin: 0; border-color: orange; }
+.gp-plan-open h3 { font-size: 1.3em; font-weight: 700; margin: 0; }
+.gp-goal { font-size: 1.6em; font-weight: 700; }
+.gp-rate { display: grid; gap: 0.35em; margin: 0.5em 0 0.75em; }
+.gp-rate button[aria-pressed=true] { border-color: orange; color: orange; }
+#gp-other { margin-bottom: 1.25em; }
+
+.gp-exercise { margin: 0.75em 0; }
+.gp-set { display: flex; align-items: center; gap: 0.5em; border-top: 1px solid var(--gp-line); padding: 0.25em 0; }
+.gp-set .gp-what { flex: 1; }
+.gp-set button { border-color: transparent; background: none; color: var(--gp-muted); padding: 0.3em 0.5em; }
+.gp-set button:hover { color: orange; }
+.gp-best { color: orange; font-weight: 700; }
+
+.gp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: 1em; margin: 1.25em 0; }
+.gp-stats dt { color: var(--gp-muted); font-size: 0.875em; }
+.gp-stats dd { font-size: 1.4em; font-weight: 700; }
+.gp-stats dd small { display: block; font-size: 0.875rem; font-weight: 400; color: var(--gp-muted); }
+
+.gp-chart { position: relative; padding-top: 1.5em; }
+.gp-chart svg { display: block; touch-action: pan-y; }
+.gp-chart text { fill: var(--gp-muted); font: 13px monospace; }
+.gp-chart .gp-last { fill: #fff; font-weight: 700; }
+.gp-chart .gp-grid { stroke: rgba(255, 255, 255, 0.1); }
+.gp-chart .gp-cross { stroke: rgba(255, 255, 255, 0.5); }
+.gp-chart .gp-line { fill: none; stroke: orange; stroke-width: 2; stroke-linejoin: round; }
+.gp-chart .gp-dot { fill: orange; stroke: #3d3d3d; stroke-width: 2; }
+.gp-chart-tip { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; background: #1f1f1f; border-radius: 4px; padding: 0.1em 0.5em; font-size: 0.875em; pointer-events: none; }
+:where(.gp-app) summary { cursor: pointer; color: orange; min-height: 32px; }
+:where(.gp-app) table { width: 100%; border-collapse: collapse; }
+:where(.gp-app) th, :where(.gp-app) td { text-align: left; padding: 0.35em 0; border-top: 1px solid var(--gp-line); font-variant-numeric: tabular-nums; }
+:where(.gp-app) th + th, :where(.gp-app) td + td { text-align: right; }
+
+#gp-toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 1em; background: #1f1f1f; border: 1px solid orange; border-radius: 8px; padding: 0.6em 1em; z-index: 5; }
+
+@media (max-width: 480px) {
+    .gp-stepper button { width: 36px; }
+    .gp-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gp-filters label:first-child { grid-column: 1 / -1; }
+    .gp-tabs button { font-size: 0.8125em; padding: 0.3em 0; }
+}
+
+.gp-level-none { --gp-fill: #7d818f; }
+.gp-level-low { --gp-fill: #2b86ff; }
+.gp-level-good { --gp-fill: #22d17c; }
+.gp-level-high { --gp-fill: #ff3d46; }
+.gp-body canvas { display: block; width: 100%; max-width: 32em; height: 22em; margin: 0 auto; background: radial-gradient(circle at 50% 42%, #13224a, #060914 75%); border-radius: 8px; cursor: pointer; }
+.gp-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 32em; margin: 0.35em auto 0; text-align: center; color: var(--gp-muted); font-size: 0.875em; }
+.gp-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25em 1em; list-style: none; margin: 0.75em 0 0; padding: 0; font-size: 0.875em; }
+.gp-key i, .gp-dot-key { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.4em; border-radius: 3px; background: var(--gp-fill); }
+
+.gp-plan-row[aria-pressed=true] { border-color: #fff; }
+.gp-dot-key { flex: none; margin: 0; }
+.gp-max { text-align: right; }
+.gp-check > * + * { margin-top: 0.75em; }
+.gp-check h3 { font-size: 1.3em; font-weight: 700; }
+#gp-check-start { width: 100%; }
+
+.gp-anim canvas { display: block; width: 100%; height: 21em; background: radial-gradient(circle at 50% 42%, #13224a, #060914 75%); border-radius: 8px; cursor: grab; touch-action: pan-y; }
+.gp-anim > * + * { margin-top: 0.5em; }
+.gp-anim-views { justify-content: center; gap: 0.25em; }
+.gp-anim-views button { padding: 0.3em 0.45em; font-size: 0.875rem; }
+
+#gp-toast button { flex: none; }

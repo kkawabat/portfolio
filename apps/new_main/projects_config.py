@@ -24,6 +24,14 @@ PROJECT_TAG_LABELS = {
 
 PROJECTS = [
     {
+        'title': 'Gym Progress',
+        'description': 'Picks your gym workout for you, logs it, and shows which muscles you worked on a body map. Your log stays in your browser.',
+        'date': datetime(2026, 12, 26),
+        'slug': 'gym-progress',
+        'emoji': '🏋️',
+        'tags': ['visual'],
+    },
+    {
         'title': 'Kan-aroke',
         'description': 'Karaoke scoring: sing along to a YouTube karaoke video and get scored on pitch, timing and loudness against the original vocal.',
         'date': datetime(2026, 11, 30),
