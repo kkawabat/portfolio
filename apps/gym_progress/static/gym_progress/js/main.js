@@ -3,7 +3,7 @@ import { addDays, bodySeries, canonicalName, convert, estimate1RM, exerciseNames
 import { animation } from './animate.js';
 import { bodyMap } from './bodymap.js';
 import { moveFor } from './moves.js';
-import { LEVELS, levelOf, MAX_CHECK_REPS, muscleLoad, MUSCLES, musclesOf, strengthCheck, } from './muscles.js';
+import { LEVELS, levelOf, MAX_CHECK_REPS, muscleLoad, MUSCLES, musclesOf, strengthCheck, swapCheck, } from './muscles.js';
 import { EQUIPMENT, GOALS, LENGTHS, planSettings, SETS, swap, todaysWorkout, toPlate, } from './plan.js';
 import { DATA_KEY, loadData, saveData } from './storage.js';
 const $ = (id) => document.getElementById(`gp-${id}`);
@@ -268,7 +268,10 @@ $('body-form').onsubmit = (e) => {
 };
 // --- Body ---
 const setCount = (n) => `${fmt(n)} ${n === 1 ? 'set' : 'sets'}`;
-const checks = () => strengthCheck(data, planSettings(data.plan).equipment, localDay());
+const checks = () => {
+    const { equipment, checks: chosen } = planSettings(data.plan);
+    return strengthCheck(data, equipment, localDay(), chosen);
+};
 function pickMuscle(muscle) {
     picked = picked === muscle ? null : muscle;
     renderBody();
@@ -288,8 +291,8 @@ function renderBody() {
     $('muscles').replaceChildren(...Object.entries(MUSCLES).map(([m, name]) => {
         const level = levelOf(load.sets[m], bodyRange);
         const check = list.find((c) => c.muscles.includes(m));
-        const best = check?.best;
-        const row = h('button', { type: 'button', className: 'gp-plan-row', onclick: () => pickMuscle(m) }, h('i', { className: `gp-dot-key gp-level-${level}` }), h('span', { className: 'gp-what' }, h('b', { textContent: name }), h('small', { textContent: `${LEVELS[level]}${load.sets[m] ? `, ${setCount(load.sets[m])}` : ''}` })), h('span', { className: 'gp-max' }, h('b', { textContent: best ? `${fmt(best.value)} ${best.unit}` : '–' }), h('small', { textContent: best ? check.exercise : check ? 'not tested' : 'no test' })));
+        const best = check?.shown;
+        const row = h('button', { type: 'button', className: 'gp-plan-row', onclick: () => pickMuscle(m) }, h('i', { className: `gp-dot-key gp-level-${level}` }), h('span', { className: 'gp-what' }, h('b', { textContent: name }), h('small', { textContent: `${LEVELS[level]}${load.sets[m] ? `, ${setCount(load.sets[m])}` : ''}` })), h('span', { className: 'gp-max' }, h('b', { textContent: best ? `${fmt(best.value)} ${best.unit}` : '–' }), h('small', { textContent: best ? best.exercise : check ? 'not tested' : 'no test' })));
         row.setAttribute('aria-pressed', String(m === picked));
         return row;
     }));
@@ -316,7 +319,12 @@ function renderCheck(list) {
     const how = now.repsOnly ? 'Warm up, then do as many good reps as you can in one set. Stop when your form slips.'
         : `Warm up with two or three lighter sets, adding weight each time. Then find a weight you can lift about 5 times, and do as many good reps as you can.${known ? ` Try about ${fmt(known)} ${data.unit}.` : ''}`;
     const barbell = ['Squat', 'Bench press', 'Overhead press'].includes(now.exercise);
-    $('check').replaceChildren(h('h3', { textContent: now.exercise }), h('p', { className: 'gp-muted', textContent: `Tests: ${muscleNames(now.muscles)}` }), h('p', { textContent: how }), ...animate(now.exercise, renderBody), ...(barbell ? [h('p', { className: 'gp-muted', textContent: 'Use safety bars or a spotter.' })] : []), h('p', { textContent: 'What was your best set?' }), h('div', { className: 'gp-row' }, ...(now.repsOnly ? [] : [stepper('check-weight', `Weight (${data.unit})`, 'weight', plate(), 0, 'weight', checkDraft)]), stepper('check-reps', 'Reps', 'reps', 1, 1, 'reps', checkDraft)), h('div', { className: 'gp-actions' }, h('button', { type: 'button', id: 'gp-check-save', className: 'gp-primary', textContent: 'Save my best set', onclick: () => saveCheck(now) }), h('button', { type: 'button', id: 'gp-check-skip', textContent: 'Skip', onclick: () => {
+    $('check').replaceChildren(h('h3', { textContent: now.exercise }), h('p', { className: 'gp-muted', textContent: `Tests: ${muscleNames(now.muscles)}` }), h('p', { textContent: how }), ...animate(now.exercise, renderBody), ...(barbell ? [h('p', { className: 'gp-muted', textContent: 'Use safety bars or a spotter.' })] : []), h('p', { textContent: 'What was your best set?' }), h('div', { className: 'gp-row' }, ...(now.repsOnly ? [] : [stepper('check-weight', `Weight (${data.unit})`, 'weight', plate(), 0, 'weight', checkDraft)]), stepper('check-reps', 'Reps', 'reps', 1, 1, 'reps', checkDraft)), h('div', { className: 'gp-actions' }, h('button', { type: 'button', id: 'gp-check-save', className: 'gp-primary', textContent: 'Save my best set', onclick: () => saveCheck(now) }), ...(!now.canSwap ? [] : [h('button', { type: 'button', id: 'gp-check-swap', textContent: 'Swap', ariaLabel: `Swap ${now.exercise} for another exercise`, onclick: () => {
+                const plan = swapCheck(planSettings(data.plan), now.exercise);
+                // Stay on this muscle, even if the new exercise was already tested.
+                checkNow = strengthCheck(data, plan.equipment, localDay(), plan.checks)[list.indexOf(now)].exercise;
+                commit({ ...data, plan });
+            } })]), h('button', { type: 'button', id: 'gp-check-skip', textContent: 'Skip', onclick: () => {
             skipped.add(now.exercise);
             checkNow = null;
             renderBody();
@@ -430,7 +438,7 @@ for (const [id, key, options] of PLAN_FIELDS) {
         const next = { ...planSettings(data.plan), [key]: key === 'length' ? Number(v) : v };
         // The choices per slot differ by equipment, so old swaps mean nothing there.
         if (key === 'equipment')
-            next.swaps = {};
+            Object.assign(next, { swaps: {}, checks: {} });
         commit({ ...data, plan: next });
     };
 }

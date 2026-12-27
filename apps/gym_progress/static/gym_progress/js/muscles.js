@@ -141,32 +141,80 @@ export function muscleLoad(data, today, range) {
 // --- Strength check ---
 // One exercise stands for each muscle, because a maximum only means something for a given lift.
 // Exercises that also measure a second muscle come once.
+// The muscles, then the first choice and what Swap offers. No exercise is offered twice for the same equipment.
 const CHECKS = {
     gym: [
-        ['Squat', 'quads glutes'], ['Leg curl', 'hamstrings'], ['Calf raise machine', 'calves'],
-        ['Bench press', 'chest'], ['Seated cable row', 'upperBack'], ['Lat pulldown', 'lats'],
-        ['Overhead press', 'shoulders'], ['Dumbbell curl', 'biceps'], ['Triceps pushdown', 'triceps'],
-        ['Cable crunch', 'abs'], ['Deadlift', 'lowerBack'], ['Dumbbell wrist curl', 'forearms'],
+        ['quads glutes', 'Squat', 'Leg press', 'Cable squat'],
+        ['hamstrings', 'Leg curl', 'Romanian deadlift', 'Cable Romanian deadlift'],
+        ['calves', 'Calf raise machine', 'Dumbbell calf raise'],
+        ['chest', 'Bench press', 'Chest press machine', 'Dumbbell bench press', 'Cable chest press'],
+        ['upperBack', 'Seated cable row', 'Barbell row', 'Dumbbell row'],
+        ['lats', 'Lat pulldown', 'Pull-up', 'Straight-arm pulldown'],
+        ['shoulders', 'Overhead press', 'Shoulder press machine', 'Dumbbell shoulder press', 'Cable shoulder press'],
+        ['biceps', 'Dumbbell curl', 'Cable curl'],
+        ['triceps', 'Triceps pushdown', 'Overhead triceps extension', 'Overhead cable extension'],
+        ['abs', 'Cable crunch', 'Hanging knee raise', 'Sit-up'],
+        ['lowerBack', 'Deadlift', 'Superman'],
+        ['forearms', 'Dumbbell wrist curl', 'Hammer curl', 'Rope hammer curl'],
     ],
     cables: [
-        ['Cable squat', 'quads glutes'], ['Cable Romanian deadlift', 'hamstrings'], ['Calf raise', 'calves'],
-        ['Cable chest press', 'chest'], ['Seated cable row', 'upperBack'], ['Lat pulldown', 'lats'],
-        ['Cable shoulder press', 'shoulders'], ['Rope hammer curl', 'biceps forearms'], ['Triceps pushdown', 'triceps'],
-        ['Cable crunch', 'abs'], ['Superman', 'lowerBack'],
+        ['quads glutes', 'Cable squat', 'Bodyweight squat'],
+        ['hamstrings', 'Cable Romanian deadlift', 'Single-leg glute bridge'],
+        ['calves', 'Calf raise'],
+        ['chest', 'Cable chest press', 'Cable fly', 'Push-up'],
+        ['upperBack', 'Seated cable row', 'Face pull'],
+        ['lats', 'Lat pulldown', 'Straight-arm pulldown'],
+        ['shoulders', 'Cable shoulder press', 'Cable lateral raise'],
+        ['biceps forearms', 'Rope hammer curl', 'Cable curl'],
+        ['triceps', 'Triceps pushdown', 'Overhead cable extension'],
+        ['abs', 'Cable crunch', 'Sit-up', 'Leg raise'],
+        ['lowerBack', 'Superman', 'Bird dog'],
     ],
     dumbbells: [
-        ['Goblet squat', 'quads glutes'], ['Dumbbell Romanian deadlift', 'hamstrings'], ['Dumbbell calf raise', 'calves'],
-        ['Dumbbell bench press', 'chest'], ['Dumbbell row', 'upperBack'], ['Dumbbell pullover', 'lats'],
-        ['Dumbbell shoulder press', 'shoulders'], ['Dumbbell curl', 'biceps'], ['Overhead triceps extension', 'triceps'],
-        ['Sit-up', 'abs'], ['Superman', 'lowerBack'], ['Dumbbell wrist curl', 'forearms'],
+        ['quads glutes', 'Goblet squat', 'Dumbbell squat', 'Dumbbell lunge'],
+        ['hamstrings', 'Dumbbell Romanian deadlift', 'Single-leg glute bridge'],
+        ['calves', 'Dumbbell calf raise', 'Calf raise'],
+        ['chest', 'Dumbbell bench press', 'Dumbbell floor press', 'Push-up'],
+        ['upperBack', 'Dumbbell row', 'Chest-supported row', 'Rear delt fly'],
+        ['lats', 'Dumbbell pullover', 'Pull-up'],
+        ['shoulders', 'Dumbbell shoulder press', 'Lateral raise'],
+        ['biceps', 'Dumbbell curl', 'Hammer curl'],
+        ['triceps', 'Overhead triceps extension', 'Triceps kickback'],
+        ['abs', 'Sit-up', 'Leg raise'],
+        ['lowerBack', 'Superman', 'Bird dog'],
+        ['forearms', 'Dumbbell wrist curl'],
     ],
     bodyweight: [
-        ['Bodyweight squat', 'quads'], ['Single-leg glute bridge', 'glutes hamstrings'], ['Calf raise', 'calves'],
-        ['Push-up', 'chest'], ['Reverse snow angel', 'upperBack'], ['Pull-up', 'lats'],
-        ['Pike push-up', 'shoulders'], ['Chair dip', 'triceps'], ['Sit-up', 'abs'], ['Superman', 'lowerBack'],
+        ['quads', 'Bodyweight squat', 'Lunge', 'Step-up'],
+        ['glutes hamstrings', 'Single-leg glute bridge', 'Glute bridge'],
+        ['calves', 'Calf raise'],
+        ['chest', 'Push-up', 'Knee push-up', 'Incline push-up'],
+        ['upperBack', 'Reverse snow angel', 'Inverted row'],
+        ['lats', 'Pull-up'],
+        ['shoulders', 'Pike push-up'],
+        ['triceps', 'Chair dip', 'Close-grip push-up'],
+        ['abs', 'Sit-up', 'Leg raise', 'Mountain climber'],
+        ['lowerBack', 'Superman', 'Bird dog'],
     ],
 };
-const REPS_ONLY = new Set(['Sit-up', 'Superman', 'Pull-up', ...CHECKS.bodyweight.map(([name]) => name)]);
+const REPS_ONLY = new Set(['Hanging knee raise', ...CHECKS.bodyweight.flatMap(([, ...options]) => options)]);
+
+/** The saved swaps that still fit this equipment: `{ [first muscle]: exercise }`. */
+export function checkChoices(raw, equipment) {
+    const chosen = {};
+    for (const [muscles, first, ...others] of CHECKS[equipment]) {
+        const key = muscles.split(' ')[0];
+        if (others.includes(raw?.[key])) chosen[key] = raw[key];
+    }
+    return chosen;
+}
+
+/** Switch one test to its next exercise, and from the last back to the first. */
+export function swapCheck(plan, exercise) {
+    const [muscles, ...options] = CHECKS[plan.equipment].find((row) => row.includes(exercise));
+    const next = options[(options.indexOf(exercise) + 1) % options.length];
+    return { ...plan, checks: checkChoices({ ...plan.checks, [muscles.split(' ')[0]]: next }, plan.equipment) };
+}
 
 /** Above this many reps the one-rep estimate gets too rough to use. */
 export const MAX_CHECK_REPS = 10;
@@ -187,15 +235,25 @@ export function bestFor(data, exercise, repsOnly, today) {
     return { value: round1(best.value), unit: repsOnly ? 'reps' : data.unit, date: best.date };
 }
 
-/** The check for this equipment: `[{ exercise, muscles, repsOnly, best, checkedOn }]`. */
-export function strengthCheck(data, equipment, today) {
+/**
+ * The check for this equipment: `[{ exercise, muscles, repsOnly, canSwap, best, shown, checkedOn }]`.
+ * `shown` is `best`, or the result of another exercise for the same muscles when this one has none.
+ */
+export function strengthCheck(data, equipment, today, chosen = {}) {
     const from = addDays(today, -FRESH_DAYS);
-    return CHECKS[equipment].map(([exercise, muscles]) => {
-        const repsOnly = REPS_ONLY.has(exercise);
+    return CHECKS[equipment].map(([text, ...options]) => {
+        const all = text.split(' ');
+        const exercise = chosen[all[0]] ?? options[0];
+        const result = (name) => {
+            const best = bestFor(data, name, REPS_ONLY.has(name), today);
+            return best && { ...best, exercise: name };
+        };
+        const best = result(exercise);
         const tests = data.sets.filter((s) => s.test && s.exercise.toLowerCase() === exercise.toLowerCase() && s.date >= from && s.date <= today);
         return {
-            exercise, repsOnly, muscles: muscles.split(' '),
-            best: bestFor(data, exercise, repsOnly, today),
+            exercise, best, repsOnly: REPS_ONLY.has(exercise), canSwap: options.length > 1,
+            muscles: all.filter((m) => musclesOf(exercise).main.includes(m)),
+            shown: best ?? options.map(result).find(Boolean) ?? null,
             checkedOn: tests.reduce((m, s) => (s.date > m ? s.date : m), ''),
         };
     });

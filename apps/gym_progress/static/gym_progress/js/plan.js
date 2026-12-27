@@ -1,5 +1,6 @@
 // Chooses today's workout from the log: which exercises, and how heavy. Pure, no DOM.
 import { canonicalName, convert, dayToDate, estimate1RM, previousSets, RATINGS, setsOn } from './model.js';
+import { checkChoices } from './muscles.js';
 
 export const SETS = 3;
 export const DEFAULT_PLAN = { equipment: 'gym', goal: 'muscle', length: 4, swaps: {} };
@@ -101,6 +102,7 @@ export function planSettings(raw) {
         goal: Object.hasOwn(GOALS, p.goal) ? p.goal : DEFAULT_PLAN.goal,
         length: LENGTHS.includes(p.length) ? p.length : DEFAULT_PLAN.length,
         swaps,
+        checks: checkChoices(p.checks, equipment),
     };
 }
 
