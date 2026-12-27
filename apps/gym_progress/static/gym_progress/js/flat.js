@@ -4,10 +4,10 @@ import { moveFor } from './moves.js';
 import { musclesOf } from './muscles.js';
 import { add, dot, sub } from './vec.js';
 
-/** Warm grays with the site's orange. One look for dark screens and one for light ones. `far` is the arm and leg on the far side. */
+/** Grays with the site's orange. One look for dark screens and one for light ones. `far` is the arm and leg on the far side. */
 export const LOOKS = {
-    dark: { back: '#242424', body: '#ebe8e3', far: '#a8a49e', work: '#f7981d', gear: '#575553', arrow: '#f7981d' },
-    light: { back: '#f5f0e6', body: '#3a3530', far: '#8a8176', work: '#ee8a0c', gear: '#cfc6b7', arrow: '#ee8a0c' },
+    dark: { back: '#242424', body: '#ececec', far: '#a6a6a6', work: '#ff8c00', gear: '#565656', arrow: '#ff8c00' },
+    light: { back: '#f5f5f5', body: '#333333', far: '#868686', work: '#ff8c00', gear: '#c8c8c8', arrow: '#ff8c00' },
 };
 const PART = {
     quads: 'thigh', hamstrings: 'thigh', glutes: 'thigh', calves: 'shin', biceps: 'upperArm', triceps: 'upperArm', forearms: 'forearm',
