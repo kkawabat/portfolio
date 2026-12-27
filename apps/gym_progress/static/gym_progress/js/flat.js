@@ -6,8 +6,8 @@ import { add, dot, sub } from './vec.js';
 
 /** Grays with the site's orange. One look for dark screens and one for light ones. `far` is the arm and leg on the far side. */
 export const LOOKS = {
-    dark: { back: '#242424', body: '#ececec', far: '#a6a6a6', work: '#ff8c00', gear: '#565656', arrow: '#ff8c00' },
-    light: { back: '#f5f5f5', body: '#333333', far: '#868686', work: '#ff8c00', gear: '#c8c8c8', arrow: '#ff8c00' },
+    dark: { back: '#242424', body: '#ececec', far: '#a6a6a6', work: '#e38a34', gear: '#565656', arrow: '#e38a34' },
+    light: { back: '#f5f5f5', body: '#333333', far: '#868686', work: '#e38a34', gear: '#c8c8c8', arrow: '#e38a34' },
 };
 const PART = {
     quads: 'thigh', hamstrings: 'thigh', glutes: 'thigh', calves: 'shin', biceps: 'upperArm', triceps: 'upperArm', forearms: 'forearm',
