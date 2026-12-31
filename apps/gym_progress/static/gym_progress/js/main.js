@@ -3,7 +3,7 @@ import { addDays, bodySeries, canonicalName, convert, estimate1RM, exerciseNames
 import { animation } from './animate.js';
 import { bodyMap } from './bodymap.js';
 import { moveFor } from './moves.js';
-import { LEVELS, levelOf, MAX_CHECK_REPS, muscleLoad, MUSCLES, musclesOf, strengthCheck, swapCheck, } from './muscles.js';
+import { LEVELS, levelOf, MAX_CHECK_REPS, muscleLoad, MUSCLES, musclesOf, nextCheck, strengthCheck, swapCheck, } from './muscles.js';
 import { EQUIPMENT, GOALS, LENGTHS, planSettings, SETS, swap, todaysWorkout, toPlate, } from './plan.js';
 import { DATA_KEY, loadData, saveData } from './storage.js';
 const $ = (id) => document.getElementById(`gp-${id}`);
@@ -24,7 +24,7 @@ let stopped = false;
 /** Which stretch the body map shows, and the muscle picked on it. */
 let bodyRange = 'week';
 let picked = null;
-/** The strength check: open or not, the exercise shown, ones skipped this visit, and its fields. */
+/** The strength check, one exercise at a time: open or not, the exercise shown, ones passed over, and its fields. */
 let checking = false;
 let checkNow = null;
 let checkDraft = null;
@@ -292,26 +292,27 @@ function renderBody() {
         const level = levelOf(load.sets[m], bodyRange);
         const check = list.find((c) => c.muscles.includes(m));
         const best = check?.shown;
-        const row = h('button', { type: 'button', className: 'gp-plan-row', onclick: () => pickMuscle(m) }, h('i', { className: `gp-dot-key gp-level-${level}` }), h('span', { className: 'gp-what' }, h('b', { textContent: name }), h('small', { textContent: `${LEVELS[level]}${load.sets[m] ? `, ${setCount(load.sets[m])}` : ''}` })), h('span', { className: 'gp-max' }, h('b', { textContent: best ? `${fmt(best.value)} ${best.unit}` : '–' }), h('small', { textContent: best ? best.exercise : check ? 'not tested' : 'no test' })));
+        const row = h('button', { type: 'button', className: 'gp-plan-row', onclick: () => pickMuscle(m) }, h('i', { className: `gp-dot-key gp-level-${level}` }), h('span', { className: 'gp-what' }, h('b', { textContent: name }), h('small', { textContent: `${LEVELS[level]}${load.sets[m] ? `, ${setCount(load.sets[m])}` : ''}` })), h('span', { className: 'gp-max' }, h('b', { textContent: best ? `${best.rough ? 'about ' : ''}${fmt(best.rough ? Math.round(best.value) : best.value)} ${best.unit}` : '–' }), h('small', { textContent: best ? best.exercise : check ? 'no number yet' : 'no test' })));
         row.setAttribute('aria-pressed', String(m === picked));
         return row;
     }));
     renderCheck(list);
 }
 function renderCheck(list) {
-    const done = list.filter((c) => c.checkedOn).length;
+    const missing = list.filter((c) => !c.shown).flatMap((c) => c.muscles);
+    const today = list.filter((c) => c.checkedOn === localDay()).map((c) => c.exercise);
+    // A muscle picked on the map is the one to test.
+    const offer = list.find((c) => c.muscles.includes(picked) && !skipped.has(c.exercise)) ?? nextCheck(list, skipped) ?? list[0];
     $('check-start').hidden = checking;
     $('check').hidden = !checking;
-    $('check-status').textContent = done ? `${done} of ${list.length} exercises tested in the last 90 days.` : `${list.length} exercises. Do 3 or 4 per visit and come back for the rest. Each result is saved as you go.`;
-    $('check-start').textContent = done === list.length ? 'Test again' : done ? 'Continue strength check' : 'Start strength check';
+    $('check-start').textContent = `Test ${offer.exercise}`;
+    $('check-start').onclick = () => { checking = true; checkNow = offer.exercise; renderBody(); };
+    $('check-status').textContent = today.length ? `You tested ${today.join(', ')} today. That's plenty, so the rest can wait.`
+        : missing.length > 4 ? 'No need to test yet. Most of the missing numbers fill in as you do and rate your next workouts.'
+            : missing.length ? `Still missing: ${muscleNames(missing)}.` : 'You have a number for every muscle.';
     if (!checking)
         return;
-    const now = list.find((c) => c.exercise === checkNow)
-        ?? list.find((c) => !c.checkedOn && !skipped.has(c.exercise));
-    if (!now) {
-        $('check').replaceChildren(h('p', { textContent: done === list.length ? 'All tested. Your maximums are in the list above.' : 'That\'s everything except the ones you skipped.' }), h('button', { type: 'button', textContent: 'Finish', onclick: stopCheck }));
-        return;
-    }
+    const now = list.find((c) => c.exercise === checkNow) ?? offer;
     const known = now.best && !now.repsOnly ? toPlate(now.best.value / (1 + 5 / 30), data.unit) : 0;
     const key = [now.exercise, data.unit].join('|');
     if (checkDraft?.key !== key)
@@ -324,11 +325,16 @@ function renderCheck(list) {
                 // Stay on this muscle, even if the new exercise was already tested.
                 checkNow = strengthCheck(data, plan.equipment, localDay(), plan.checks)[list.indexOf(now)].exercise;
                 commit({ ...data, plan });
-            } })]), h('button', { type: 'button', id: 'gp-check-skip', textContent: 'Skip', onclick: () => {
+            } })]), h('button', { type: 'button', id: 'gp-check-skip', textContent: 'Another muscle', onclick: () => {
             skipped.add(now.exercise);
-            checkNow = null;
+            const next = nextCheck(list, skipped);
+            if (!next) {
+                stopCheck();
+                return;
+            }
+            checkNow = next.exercise;
             renderBody();
-        } }), h('button', { type: 'button', textContent: 'Stop for today', onclick: stopCheck })));
+        } }), h('button', { type: 'button', textContent: 'Not now', onclick: stopCheck })));
 }
 function stopCheck() {
     checking = false;
@@ -350,20 +356,14 @@ function saveCheck(now) {
     const before = data;
     const exercise = canonicalName(data, now.exercise);
     chartExercise = exercise;
+    // One test is enough for a visit.
+    checking = false;
     checkNow = null;
     checkDraft = null;
-    skipped.delete(now.exercise);
+    skipped.clear();
     commit({ ...data, sets: [...data.sets, { id: newId(), date: localDay(), exercise, weight, unit: data.unit, reps, test: true }] });
     toast(now.repsOnly ? `${now.exercise}: ${reps} reps saved.` : `${now.exercise}: estimated maximum ${fmt(round1(estimate1RM(weight, reps)))} ${data.unit}.`, before);
 }
-$('check-start').onclick = () => {
-    checking = true;
-    const list = checks();
-    // Everything is already tested, so go through it again from the top, oldest result first.
-    if (list.every((c) => c.checkedOn))
-        checkNow = [...list].sort((a, b) => a.checkedOn.localeCompare(b.checkedOn))[0].exercise;
-    renderBody();
-};
 $('body-today').onclick = () => { bodyRange = 'today'; renderBody(); };
 $('body-week').onclick = () => { bodyRange = 'week'; renderBody(); };
 // --- Progress ---

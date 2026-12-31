@@ -221,18 +221,31 @@ export const MAX_CHECK_REPS = 10;
 /** Estimates older than this no longer say much about today. */
 const FRESH_DAYS = 90;
 
-/** The best recent result for one exercise: `{ value, unit: 'lb' | 'kg' | 'reps', date, checked }`, or null. */
+/**
+ * The best recent result for one exercise: `{ value, unit: 'lb' | 'kg' | 'reps', date, rough }`, or null.
+ * A normal set stops short of the limit, so its rating says how many more reps were left: none for very
+ * difficult, up to four for very easy. That makes the result `rough`, and once there is a test it isn't used.
+ */
 export function bestFor(data, exercise, repsOnly, today) {
     const from = addDays(today, -FRESH_DAYS);
+    const recent = data.sets.filter((s) => s.exercise.toLowerCase() === exercise.toLowerCase() && s.date >= from && s.date <= today);
+    const tested = recent.some((s) => s.test);
     let best = null;
-    for (const s of data.sets) {
-        if (s.exercise.toLowerCase() !== exercise.toLowerCase() || s.date < from || s.date > today) continue;
+    for (const s of recent) {
         if (!repsOnly && (s.weight === 0 || s.reps > MAX_CHECK_REPS)) continue;
-        const value = repsOnly ? s.reps : estimate1RM(convert(s.weight, s.unit, data.unit), s.reps);
-        if (!best || value > best.value) best = { value, date: s.date };
+        const spare = repsOnly || tested || !s.rating ? 0 : s.rating - 1;
+        const value = repsOnly ? s.reps : estimate1RM(convert(s.weight, s.unit, data.unit), s.reps + spare);
+        if (!best || value > best.value) best = { value, date: s.date, rough: spare > 0 };
     }
     if (!best) return null;
-    return { value: round1(best.value), unit: repsOnly ? 'reps' : data.unit, date: best.date };
+    return { value: round1(best.value), unit: repsOnly ? 'reps' : data.unit, date: best.date, rough: best.rough };
+}
+
+/** The one test most worth doing: a muscle with no result yet, then one only known from workouts, then the oldest test. */
+export function nextCheck(list, skipped = new Set()) {
+    const rank = (c) => (!c.shown ? 0 : !c.checkedOn ? 1 : 2);
+    return list.filter((c) => !skipped.has(c.exercise))
+        .sort((a, b) => rank(a) - rank(b) || a.checkedOn.localeCompare(b.checkedOn))[0] ?? null;
 }
 
 /**
